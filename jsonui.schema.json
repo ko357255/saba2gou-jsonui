@@ -1,0 +1,4063 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Minecraft Bedrock Edition JSON UI",
+  "description": "統合版マインクラフト（Bedrock Edition）のリソースパックで使う、ui/*.json（JSON UI）用のスキーマです。",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "namespace": {
+      "type": "string",
+      "description": "ファイルごとに一意の namespace（_ui_defs.json / _global_variables.json 以外は必須）"
+    },
+    "ui_defs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "[_ui_defs.json] 読み込む UI ファイルの一覧（例: \"ui/my_ui.json\"）",
+      "markdownDescription": "**[_ui_defs.json]** 読み込む UI ファイルの一覧（例: \"ui/my_ui.json\"）"
+    }
+  },
+  "patternProperties": {
+    "^\\$[A-Za-z0-9_.]+$": {
+      "description": "[_global_variables.json] 全 namespace から参照できる定数変数",
+      "markdownDescription": "**[_global_variables.json]** 全 namespace から参照できる定数変数"
+    }
+  },
+  "additionalProperties": {
+    "$ref": "#/definitions/top_level_entry"
+  },
+  "definitions": {
+    "dynamic": {
+      "type": "string",
+      "pattern": "^[$#(]",
+      "$comment": "$変数 / #バインド / (式) のいずれか"
+    },
+    "dynamic_anim": {
+      "type": "string",
+      "pattern": "^[$#(@]",
+      "$comment": "$変数 / #バインド / (式) / @アニメ参照 のいずれか"
+    },
+    "binding": {
+      "type": "object",
+      "description": "バインディング",
+      "properties": {
+        "binding_name": {
+          "type": "string",
+          "examples": [
+            "#hud_title_text_string",
+            "#form_text",
+            "#form_button_text",
+            "#form_button_texture",
+            "#form_button_texture_file_system",
+            "#form_button_length",
+            "#toggle_state",
+            "#item_name",
+            "#collection_index",
+            "#collection_length"
+          ],
+          "description": "取得するエンジン値\n・例：#hud_title_text_string、#form_text、#form_button_text、#toggle_state、#item_name\n・式も使えます（例：\"(not #is_on_sale)\"）",
+          "markdownDescription": "**取得するエンジン値**\n\n- 例：`#hud_title_text_string`、`#form_text`、`#form_button_text`、`#toggle_state`、`#item_name`\n- 式も使えます（例：`\"(not #is_on_sale)\"`）"
+        },
+        "binding_name_override": {
+          "type": "string",
+          "examples": [
+            "#visible",
+            "#enabled",
+            "#text",
+            "#texture",
+            "#texture_file_system",
+            "#color",
+            "#alpha",
+            "#clip_ratio",
+            "#collection_length",
+            "#maximum_grid_items",
+            "#font_type",
+            "#offset",
+            "#toggle_state",
+            "#size_binding_x",
+            "#size_binding_y",
+            "#anchored_offset_value_x",
+            "#anchored_offset_value_y",
+            "#focus_identifier"
+          ],
+          "description": "書き込み先のプロパティ\n・省略時は binding_name と同名です\n・例：#visible、#enabled、#text、#texture、#color、#clip_ratio、#collection_length",
+          "markdownDescription": "**書き込み先のプロパティ**\n\n- 省略時は `binding_name` と同名です\n- 例：`#visible`、`#enabled`、`#text`、`#texture`、`#color`、`#clip_ratio`、`#collection_length`"
+        },
+        "binding_type": {
+          "anyOf": [
+            {
+              "enum": [
+                "global",
+                "view",
+                "collection",
+                "collection_details",
+                "none"
+              ],
+              "markdownEnumDescriptions": [
+                "グローバルなバインド（省略時と同じ）",
+                "別の要素のプロパティを読む",
+                "コレクションの値を読む",
+                "コレクション内の自分の番号を得る",
+                "バインドしない"
+              ]
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "バインディングの種類（省略時は global と同じ）\n・global : グローバルなバインド（エンジン値）を読みます\n・view : 別の要素のプロパティを読みます（source_control_name / source_property_name / target_property_name が必要）\n・collection : コレクションの値を読みます（binding_collection_name を併用）\n・collection_details : 子が、コレクション内の自分の番号（#collection_index）を取得します\n・none : バインドしません",
+          "markdownDescription": "**バインディングの種類**（省略時は `global` と同じ）\n\n- `global` : グローバルなバインド（エンジン値）を読みます\n- `view` : 別の要素のプロパティを読みます（`source_control_name` / `source_property_name` / `target_property_name` が必要）\n- `collection` : コレクションの値を読みます（`binding_collection_name` を併用）\n- `collection_details` : 子が、コレクション内の自分の番号（`#collection_index`）を取得します\n- `none` : バインドしません"
+        },
+        "binding_collection_name": {
+          "type": "string",
+          "examples": [
+            "form_buttons",
+            "custom_form",
+            "players_collection",
+            "scoreboard_scores",
+            "scoreboard_players",
+            "boss_bars",
+            "container_items",
+            "hotbar_items",
+            "inventory_items",
+            "combined_hotbar_and_inventory_items",
+            "mob_effects_collection",
+            "chat_text_grid",
+            "content_log_text_grid",
+            "auto_complete",
+            "button_collection",
+            "languages",
+            "local_worlds",
+            "realms_collection",
+            "photos",
+            "book_pages"
+          ],
+          "description": "コレクション名（collection 系）"
+        },
+        "binding_collection_prefix": {
+          "type": "string",
+          "description": "コレクション名の接頭辞（binding_collection_name と組み合わせて使います）",
+          "markdownDescription": "コレクション名の接頭辞（`binding_collection_name` と組み合わせて使います）"
+        },
+        "binding_condition": {
+          "anyOf": [
+            {
+              "enum": [
+                "always",
+                "always_when_visible",
+                "visible",
+                "once",
+                "visibility_changed",
+                "none"
+              ]
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "更新のタイミング\n・値：always、always_when_visible、visible、once、visibility_changed、none",
+          "markdownDescription": "**更新のタイミング**\n\n- 値：`always`、`always_when_visible`、`visible`、`once`、`visibility_changed`、`none`"
+        },
+        "source_control_name": {
+          "type": "string",
+          "description": "[view] 読み取り元の要素名。同名の要素が複数あると、最初に見つかったものを読みます",
+          "markdownDescription": "**[view]** 読み取り元の要素名。同名の要素が複数あると、最初に見つかったものを読みます"
+        },
+        "source_property_name": {
+          "type": "string",
+          "description": "[view] 読む値（式）\n・# を最低 1 つ含める必要があります（定数式や $ だけの式は無効です）\n・式は 3 段以内にします。深くなる場合は、途中の値を別のプロパティに受けて次の binding で使います",
+          "markdownDescription": "**[view]** 読む値（式）\n\n- `#` を**最低 1 つ含める**必要があります（定数式や `$` だけの式は無効です）\n- 式は **3 段以内**にします。深くなる場合は、途中の値を別のプロパティに受けて次の binding で使います"
+        },
+        "target_property_name": {
+          "type": "string",
+          "examples": [
+            "#visible",
+            "#enabled",
+            "#text",
+            "#texture",
+            "#collection_length",
+            "#clip_ratio"
+          ],
+          "description": "[view] 書き込み先のプロパティ（例：#visible、#text、#clip_ratio）",
+          "markdownDescription": "**[view]** 書き込み先のプロパティ（例：`#visible`、`#text`、`#clip_ratio`）"
+        },
+        "resolve_sibling_scope": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "view：兄弟スコープだけで読み取り元を探す"
+        },
+        "ignored": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "true で、このバインディングを無効化します",
+          "markdownDescription": "`true` で、このバインディングを無効化します"
+        }
+      },
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "binding_type": {
+            "const": "view"
+          }
+        },
+        "required": [
+          "binding_type"
+        ]
+      },
+      "then": {
+        "required": [
+          "source_property_name",
+          "target_property_name"
+        ],
+        "properties": {
+          "source_property_name": {
+            "pattern": "#|^\\$"
+          }
+        }
+      }
+    },
+    "button_mapping": {
+      "type": "object",
+      "description": "button_mappings の 1 項目",
+      "properties": {
+        "from_button_id": {
+          "type": "string",
+          "examples": [
+            "button.menu_select",
+            "button.menu_ok",
+            "button.menu_cancel",
+            "button.menu_exit",
+            "button.menu_up",
+            "button.menu_down",
+            "button.menu_left",
+            "button.menu_right",
+            "button.menu_tab_left",
+            "button.menu_tab_right",
+            "button.menu_secondary_select",
+            "button.controller_select",
+            "button.controller_back",
+            "button.controller_secondary_select",
+            "button.controller_start",
+            "button.chat",
+            "button.scoreboard",
+            "button.return",
+            "button.hide_gui",
+            "button.hide_paperdoll",
+            "button.hide_tooltips",
+            "button.mobeffects",
+            "button.arrow_up",
+            "button.arrow_down",
+            "button.arrow_left",
+            "button.arrow_right",
+            "button.turn_up",
+            "button.turn_down",
+            "button.turn_left",
+            "button.turn_right",
+            "button.inventory_left",
+            "button.inventory_right",
+            "button.menu_auto_place",
+            "button.menu_clear",
+            "button.menu_autocomplete",
+            "button.menu_autocomplete_back",
+            "button.menu_inventory_cancel",
+            "button.menu_inventory_drop",
+            "button.menu_inventory_drop_all",
+            "button.menu_alternate_tab_left",
+            "button.menu_alternate_tab_right",
+            "button.menu_textedit_up",
+            "button.menu_textedit_down",
+            "button.slot0",
+            "button.slot1",
+            "button.slot2",
+            "button.slot3",
+            "button.slot4",
+            "button.slot5",
+            "button.slot6",
+            "button.slot7",
+            "button.slot8",
+            "button.slot9",
+            "key.emote",
+            "any"
+          ],
+          "description": "入力元のボタン ID\n・例：button.menu_select（決定）、button.menu_cancel、button.menu_up / down / left / right\n・省略すると、押下として扱われます",
+          "markdownDescription": "**入力元のボタン ID**\n\n- 例：`button.menu_select`（決定）、`button.menu_cancel`、`button.menu_up` / `down` / `left` / `right`\n- 省略すると、押下として扱われます"
+        },
+        "to_button_id": {
+          "type": "string",
+          "examples": [
+            "button.menu_exit",
+            "button.menu_cancel",
+            "button.menu_select",
+            "button.menu_ok",
+            "button.close_button",
+            "button.close_dialog",
+            "button.close_popup",
+            "button.chat",
+            "button.dismiss",
+            "button.leave",
+            "$pressed_button_name"
+          ],
+          "description": "発火するボタン ID\n・例：button.menu_exit、button.menu_select、$pressed_button_name\n・独自 ID も使えます（アニメの play_event と対応させられます）",
+          "markdownDescription": "**発火するボタン ID**\n\n- 例：`button.menu_exit`、`button.menu_select`、`$pressed_button_name`\n- 独自 ID も使えます（アニメの `play_event` と対応させられます）"
+        },
+        "mapping_type": {
+          "anyOf": [
+            {
+              "enum": [
+                "pressed",
+                "focused",
+                "global",
+                "double_pressed"
+              ],
+              "markdownEnumDescriptions": [
+                "クリック・押下",
+                "フォーカス中",
+                "画面全体",
+                "ダブルクリック"
+              ]
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "割り当てが働く条件\n・pressed : クリック・押下\n・focused : フォーカス中\n・global : 画面全体\n・double_pressed : ダブルクリック",
+          "markdownDescription": "**割り当てが働く条件**\n\n- `pressed` : クリック・押下\n- `focused` : フォーカス中\n- `global` : 画面全体\n- `double_pressed` : ダブルクリック"
+        },
+        "scope": {
+          "anyOf": [
+            {
+              "enum": [
+                "view",
+                "controller",
+                "global"
+              ]
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "view / controller / global"
+        },
+        "input_mode_condition": {
+          "anyOf": [
+            {
+              "enum": [
+                "gamepad",
+                "gamepad_and_not_gaze",
+                "not_gamepad"
+              ]
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "入力モードの条件（gamepad、gamepad_and_not_gaze、not_gamepad）",
+          "markdownDescription": "**入力モードの条件**（`gamepad`、`gamepad_and_not_gaze`、`not_gamepad`）"
+        },
+        "handle_select": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "handle_select"
+        },
+        "handle_deselect": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "handle_deselect"
+        },
+        "button_up_right_of_first_refusal": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "button_up_right_of_first_refusal"
+        },
+        "consume_event": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "consume_event"
+        },
+        "ignore_input_scope": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "ignore_input_scope"
+        },
+        "ignored": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "true で、この割り当てを無効化します",
+          "markdownDescription": "`true` で、この割り当てを無効化します"
+        }
+      },
+      "additionalProperties": false
+    },
+    "factory": {
+      "type": "object",
+      "description": "factory 設定",
+      "properties": {
+        "name": {
+          "type": "string",
+          "examples": [
+            "hud_title_text_factory",
+            "hud_actionbar_text_factory",
+            "hud_subtitle_text_factory",
+            "chat_item_factory",
+            "subtitle_item_factory",
+            "left_tooltip_factory",
+            "right_tooltip_factory",
+            "toast_factory",
+            "server_form_factory",
+            "buttons"
+          ],
+          "description": "factory 名\n・エンジンが起動するもの（hud_title_text_factory、server_form_factory、buttons など）は固定です\n・自作の factory は任意の名前にできます",
+          "markdownDescription": "**factory 名**\n\n- エンジンが起動するもの（`hud_title_text_factory`、`server_form_factory`、`buttons` など）は固定です\n- 自作の factory は任意の名前にできます"
+        },
+        "control_name": {
+          "type": "string",
+          "description": "生成する要素を 1 種類指定します（\"ns.elem\"）",
+          "markdownDescription": "生成する要素を 1 種類指定します（`\"ns.elem\"`）"
+        },
+        "control_ids": {
+          "description": "{ \"キー\": \"参照\" }\n・キー名はエンジンが指定するため固定です\n・値（参照先）は自由に差し替えられます",
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "markdownDescription": "`{ \"キー\": \"参照\" }`\n\n- **キー名はエンジンが指定**するため固定です\n- 値（参照先）は自由に差し替えられます"
+        },
+        "factory_variables": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "生成した要素に渡す変数名の配列"
+        },
+        "max_children_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "生成数の上限"
+        }
+      },
+      "additionalProperties": false
+    },
+    "modification": {
+      "type": "object",
+      "description": "modifications の 1 操作。下位の層にある同じパス・同じ namespace の要素にだけ有効。誤った書き方が 1 つでもあるとファイル全体の合成が無効になる",
+      "properties": {
+        "array_name": {
+          "anyOf": [
+            {
+              "enum": [
+                "controls",
+                "bindings",
+                "button_mappings",
+                "anims"
+              ]
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "操作対象の配列名"
+        },
+        "operation": {
+          "description": "操作の種類",
+          "enum": [
+            "insert_front",
+            "insert_back",
+            "insert_after",
+            "insert_before",
+            "remove",
+            "replace",
+            "move_front",
+            "move_back",
+            "move_after",
+            "move_before",
+            "swap"
+          ]
+        },
+        "control_name": {
+          "type": "string",
+          "description": "controls 専用の対象指定。insert_after / insert_before / remove / replace のみ。存在しない名前だとファイル全体が無効になる"
+        },
+        "where": {
+          "description": "array_name 方式の対象指定。書いたキーは中身まで完全一致が必要。一致しなければ何もしない"
+        },
+        "target": {
+          "description": "move_after / move_before / swap の基準要素"
+        },
+        "value": {
+          "description": "挿入・置換する値（配列でも単体でも可）"
+        }
+      },
+      "required": [
+        "operation"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "enum": [
+                  "insert_front",
+                  "insert_back"
+                ]
+              }
+            },
+            "required": [
+              "operation"
+            ]
+          },
+          "then": {
+            "required": [
+              "array_name",
+              "value"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "control_name"
+                  ]
+                },
+                {
+                  "required": [
+                    "where"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "enum": [
+                  "move_front",
+                  "move_back"
+                ]
+              }
+            },
+            "required": [
+              "operation"
+            ]
+          },
+          "then": {
+            "required": [
+              "array_name",
+              "where"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "value"
+                  ]
+                },
+                {
+                  "required": [
+                    "control_name"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "enum": [
+                  "move_after",
+                  "move_before",
+                  "swap"
+                ]
+              }
+            },
+            "required": [
+              "operation"
+            ]
+          },
+          "then": {
+            "required": [
+              "array_name",
+              "where",
+              "target"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "value"
+                  ]
+                },
+                {
+                  "required": [
+                    "control_name"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "enum": [
+                  "insert_after",
+                  "insert_before",
+                  "replace"
+                ]
+              }
+            },
+            "required": [
+              "operation"
+            ]
+          },
+          "then": {
+            "required": [
+              "value"
+            ],
+            "oneOf": [
+              {
+                "required": [
+                  "control_name"
+                ]
+              },
+              {
+                "required": [
+                  "array_name",
+                  "where"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "remove"
+              }
+            },
+            "required": [
+              "operation"
+            ]
+          },
+          "then": {
+            "oneOf": [
+              {
+                "required": [
+                  "control_name"
+                ]
+              },
+              {
+                "required": [
+                  "array_name",
+                  "where"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "conditional_variable": {
+      "type": "object",
+      "description": "条件付き変数。requires が真のとき $変数 を適用（後に書いたものが勝つ）",
+      "properties": {
+        "requires": {
+          "description": "$変数・式・\"true\"。# バインドは使えない",
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "patternProperties": {
+        "^\\$": {}
+      },
+      "additionalProperties": false
+    },
+    "control_entry": {
+      "type": "object",
+      "description": "controls の 1 項目。キーを 1 つだけ持つオブジェクト（例: { \"name@ns.elem\": { ... } }）",
+      "minProperties": 1,
+      "maxProperties": 1,
+      "additionalProperties": {
+        "$ref": "#/definitions/element"
+      }
+    },
+    "element": {
+      "type": "object",
+      "description": "UI 要素の定義。type は @ 継承があれば省略可。$変数 は任意の名前で定義できる",
+      "properties": {
+        "type": {
+          "anyOf": [
+            {
+              "enum": [
+                "panel",
+                "stack_panel",
+                "image",
+                "button",
+                "label",
+                "input_panel",
+                "custom",
+                "grid",
+                "screen",
+                "factory",
+                "edit_box",
+                "toggle",
+                "collection_panel",
+                "scroll_view",
+                "slider",
+                "slider_box",
+                "selection_wheel",
+                "dropdown",
+                "scrollbar_box",
+                "scroll_track",
+                "image_cycler",
+                "label_cycler",
+                "grid_page_indicator",
+                "tooltip_trigger",
+                "carousel_label"
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "^\\$"
+            }
+          ],
+          "description": "要素の型\n・省略可能：@ で継承した場合は、継承元の型を引き継ぎます\n・継承先で上書きもできます（例：panel → toggle）\n・新しい型に存在しないプロパティを引き継ぐと、ログに Unknown property が出ます",
+          "markdownDescription": "**要素の型**\n\n- 省略可能：`@` で継承した場合は、継承元の型を引き継ぎます\n- 継承先で上書きもできます（例：panel → toggle）\n- 新しい型に存在しないプロパティを引き継ぐと、ログに `Unknown property` が出ます"
+        },
+        "absorbs_input": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[screen] absorbs_input",
+          "markdownDescription": "**[screen]** absorbs_input"
+        },
+        "allow_clipping": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "切り取りの調整（clips_children と組み合わせて使われます）",
+          "markdownDescription": "切り取りの調整（`clips_children` と組み合わせて使われます）"
+        },
+        "allow_debug_missing_texture": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[image] allow_debug_missing_texture",
+          "markdownDescription": "**[image]** allow_debug_missing_texture"
+        },
+        "allow_scroll_even_when_content_fits": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[scroll_view] 内容が収まっていてもスクロール可",
+          "markdownDescription": "**[scroll_view]** 内容が収まっていてもスクロール可"
+        },
+        "alpha": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/definitions/dynamic_anim"
+            }
+          ],
+          "description": "透明度（0〜1、既定 1.0）\n・自分だけに効きます（panel に 0.2 を付けても、子は不透明のままです）\n・子にも掛けるには propagate_alpha: true を付けます\n・@アニメ の参照も使えます",
+          "markdownDescription": "**透明度**（0〜1、既定 `1.0`）\n\n- **自分だけ**に効きます（panel に 0.2 を付けても、子は不透明のままです）\n- 子にも掛けるには `propagate_alpha: true` を付けます\n- `@アニメ` の参照も使えます"
+        },
+        "always_accepts_input": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[screen] always_accepts_input",
+          "markdownDescription": "**[screen]** always_accepts_input"
+        },
+        "always_handle_controller_direction": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "always_handle_controller_direction"
+        },
+        "always_handle_pointer": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "always_handle_pointer"
+        },
+        "always_handle_scrolling": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "always_handle_scrolling"
+        },
+        "always_listen_to_input": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "always_listen_to_input"
+        },
+        "always_listening": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[edit_box] 常時入力を受けるか。チャット本体の入力欄と競合させたくない場合は false にします",
+          "markdownDescription": "**[edit_box]** 常時入力を受けるか。チャット本体の入力欄と競合させたくない場合は `false` にします"
+        },
+        "always_rotate": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[carousel_label] always_rotate",
+          "markdownDescription": "**[carousel_label]** always_rotate"
+        },
+        "analog_button_name": {
+          "type": "string",
+          "description": "analog_button_name"
+        },
+        "anchor_from": {
+          "anyOf": [
+            {
+              "enum": [
+                "top_left",
+                "top_middle",
+                "top_right",
+                "left_middle",
+                "center",
+                "right_middle",
+                "bottom_left",
+                "bottom_middle",
+                "bottom_right"
+              ],
+              "markdownEnumDescriptions": [
+                "左上",
+                "上中央",
+                "右上",
+                "左中央",
+                "中央（既定）",
+                "右中央",
+                "左下",
+                "下中央",
+                "右下"
+              ]
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "親側の基準点（既定 center）\nanchor_to（自分側の基準点）と重ねて配置します。\n例：anchor_from と anchor_to の両方に \"top_right\" → 親の右上に、自分の右上を合わせます",
+          "markdownDescription": "**親側**の基準点（既定 `center`）\n\n`anchor_to`（自分側の基準点）と重ねて配置します。\n\n例：`anchor_from` と `anchor_to` の両方に `\"top_right\"` → 親の右上に、自分の右上を合わせます"
+        },
+        "anchor_to": {
+          "anyOf": [
+            {
+              "enum": [
+                "top_left",
+                "top_middle",
+                "top_right",
+                "left_middle",
+                "center",
+                "right_middle",
+                "bottom_left",
+                "bottom_middle",
+                "bottom_right"
+              ],
+              "markdownEnumDescriptions": [
+                "左上",
+                "上中央",
+                "右上",
+                "左中央",
+                "中央（既定）",
+                "右中央",
+                "左下",
+                "下中央",
+                "右下"
+              ]
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "自分側の基準点（既定 center）\nanchor_from（親側の基準点）と重ねて配置します。",
+          "markdownDescription": "**自分側**の基準点（既定 `center`）\n\n`anchor_from`（親側の基準点）と重ねて配置します。"
+        },
+        "animation_reset_name": {
+          "type": "string",
+          "description": "アニメのリセットイベント名（例：screen_animation_reset）",
+          "markdownDescription": "アニメのリセットイベント名（例：`screen_animation_reset`）"
+        },
+        "anims": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "適用するアニメーションの配列\n・例：[\"@my_ns.anim_move\"]\n・\"anims\": \"$変数\" で丸ごと差し替えられます",
+          "markdownDescription": "**適用するアニメーションの配列**\n\n- 例：`[\"@my_ns.anim_move\"]`\n- `\"anims\": \"$変数\"` で丸ごと差し替えられます"
+        },
+        "background_color": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 4
+            },
+            {
+              "$ref": "#/definitions/dynamic_anim"
+            }
+          ],
+          "description": "[r, g, b] または [r, g, b, a]（各 0〜1）",
+          "markdownDescription": "**[r, g, b]** または [r, g, b, a]（各 0〜1）"
+        },
+        "background_control": {
+          "type": "string",
+          "description": "[slider] background_control",
+          "markdownDescription": "**[slider]** background_control"
+        },
+        "background_hover_control": {
+          "type": "string",
+          "description": "[slider] background_hover_control",
+          "markdownDescription": "**[slider]** background_hover_control"
+        },
+        "backup_font_type": {
+          "description": "[label] 予備フォント（例: UIFont）",
+          "markdownDescription": "**[label]** 予備フォント（例: UIFont）"
+        },
+        "bilinear": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[image] bilinear フィルタリングで描画します",
+          "markdownDescription": "**[image]** bilinear フィルタリングで描画します"
+        },
+        "bindings": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/binding"
+              }
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "バインディングの配列\n・同じ要素の binding は、上から順に評価されます\n・同じプロパティへの書き込みは、後勝ちです\n・@ で継承した要素に書くと、配列全体が置き換わります\n・\"bindings\": \"$変数\" で丸ごと差し替えられます",
+          "markdownDescription": "**バインディングの配列**\n\n- 同じ要素の binding は、**上から順に**評価されます\n- 同じプロパティへの書き込みは、**後勝ち**です\n- `@` で継承した要素に書くと、配列全体が置き換わります\n- `\"bindings\": \"$変数\"` で丸ごと差し替えられます"
+        },
+        "button_mappings": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/button_mapping"
+              }
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "キー割り当ての配列\n・from_button_id（入力）→ to_button_id（発火する ID）の対応を書きます\n・@ で継承した要素に書くと、配列全体が置き換わります",
+          "markdownDescription": "**キー割り当ての配列**\n\n- `from_button_id`（入力）→ `to_button_id`（発火する ID）の対応を書きます\n- `@` で継承した要素に書くと、配列全体が置き換わります"
+        },
+        "cache_screen": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[screen] cache_screen",
+          "markdownDescription": "**[screen]** cache_screen"
+        },
+        "camera_tilt_degrees": {
+          "description": "[custom / paper_doll_renderer] カメラの傾き（度）",
+          "markdownDescription": "**[custom / paper_doll_renderer]** カメラの傾き（度）"
+        },
+        "can_be_deselected": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[edit_box] 選択を外せるようにします",
+          "markdownDescription": "**[edit_box]** 選択を外せるようにします"
+        },
+        "checked_control": {
+          "type": "string",
+          "description": "[toggle] 状態ごとの子の名前",
+          "markdownDescription": "**[toggle]** 状態ごとの子の名前"
+        },
+        "checked_hover_control": {
+          "type": "string",
+          "description": "[toggle] 状態ごとの子の名前",
+          "markdownDescription": "**[toggle]** 状態ごとの子の名前"
+        },
+        "checked_locked_control": {
+          "type": "string",
+          "description": "[toggle] 状態ごとの子の名前",
+          "markdownDescription": "**[toggle]** 状態ごとの子の名前"
+        },
+        "checked_locked_hover_control": {
+          "type": "string",
+          "description": "[toggle] 状態ごとの子の名前",
+          "markdownDescription": "**[toggle]** 状態ごとの子の名前"
+        },
+        "clip_direction": {
+          "anyOf": [
+            {
+              "enum": [
+                "left",
+                "right",
+                "up",
+                "down"
+              ],
+              "markdownEnumDescriptions": [
+                "左側が残る",
+                "右側が残る",
+                "上側が残る",
+                "下側が残る"
+              ]
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[image] 残る側: left / right / up / down",
+          "markdownDescription": "**[image]** 残る側: left / right / up / down"
+        },
+        "clip_offset": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[x, y] 切り取り範囲の調整",
+          "markdownDescription": "**[x, y]** 切り取り範囲の調整"
+        },
+        "clip_pixelperfect": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[image] 既定 true\n・⚠ 小さなテクスチャ（textures/ui/White など）では、丸めでほぼ全部が切り取られます\n・その場合は false を併記します",
+          "markdownDescription": "**[image]** 既定 `true`\n\n- ⚠ 小さなテクスチャ（`textures/ui/White` など）では、丸めでほぼ全部が切り取られます\n- その場合は **`false` を併記**します"
+        },
+        "clip_ratio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/definitions/dynamic_anim"
+            }
+          ],
+          "description": "[image] 切り取る割合\n・0 : 全部表示\n・0.5 : 半分\n・1 : 全部非表示\n・直接指定のほか、バインドでも渡せます\n・clip_direction で、残す側を指定します",
+          "markdownDescription": "**[image]** 切り取る割合\n\n- `0` : 全部表示\n- `0.5` : 半分\n- `1` : 全部非表示\n- 直接指定のほか、バインドでも渡せます\n- `clip_direction` で、残す側を指定します"
+        },
+        "clip_state_change_event": {
+          "description": "clip_state_change_event"
+        },
+        "clips_children": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "はみ出した子を切り取ります"
+        },
+        "close_on_player_hurt": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[screen] プレイヤーがダメージを受けると、画面を閉じます",
+          "markdownDescription": "**[screen]** プレイヤーがダメージを受けると、画面を閉じます"
+        },
+        "collection_index": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "コレクションの何番目の要素か\n・子は binding_type: \"collection_details\" のバインドで、自分の番号（#collection_index）を取得できます",
+          "markdownDescription": "コレクションの何番目の要素か\n\n- 子は `binding_type: \"collection_details\"` のバインドで、自分の番号（`#collection_index`）を取得できます"
+        },
+        "collection_name": {
+          "type": "string",
+          "examples": [
+            "form_buttons",
+            "custom_form",
+            "players_collection",
+            "scoreboard_scores",
+            "scoreboard_players",
+            "boss_bars",
+            "container_items",
+            "hotbar_items",
+            "inventory_items",
+            "combined_hotbar_and_inventory_items",
+            "mob_effects_collection",
+            "chat_text_grid",
+            "content_log_text_grid",
+            "auto_complete",
+            "button_collection",
+            "languages",
+            "local_worlds",
+            "realms_collection",
+            "photos",
+            "book_pages"
+          ],
+          "description": "コレクション名（grid / stack_panel / collection_panel）\n例：form_buttons、custom_form、players_collection、scoreboard_scores、boss_bars、container_items、hotbar_items、inventory_items",
+          "markdownDescription": "**コレクション名**（grid / stack_panel / collection_panel）\n\n例：`form_buttons`、`custom_form`、`players_collection`、`scoreboard_scores`、`boss_bars`、`container_items`、`hotbar_items`、`inventory_items`"
+        },
+        "color": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 4
+            },
+            {
+              "$ref": "#/definitions/dynamic_anim"
+            }
+          ],
+          "description": "色 [r, g, b] または [r, g, b, a]（各 0〜1）\n・label：文字の色\n・image：テクスチャに乗算されます\n・例：[1, 0, 0]（赤）",
+          "markdownDescription": "**色** `[r, g, b]` または `[r, g, b, a]`（各 0〜1）\n\n- label：文字の色\n- image：テクスチャに乗算されます\n- 例：`[1, 0, 0]`（赤）"
+        },
+        "color1": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 4
+            },
+            {
+              "$ref": "#/definitions/dynamic_anim"
+            }
+          ],
+          "description": "[r, g, b] または [r, g, b, a]（各 0〜1）",
+          "markdownDescription": "**[r, g, b]** または [r, g, b, a]（各 0〜1）"
+        },
+        "color2": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 4
+            },
+            {
+              "$ref": "#/definitions/dynamic_anim"
+            }
+          ],
+          "description": "[r, g, b] または [r, g, b, a]（各 0〜1）",
+          "markdownDescription": "**[r, g, b]** または [r, g, b, a]（各 0〜1）"
+        },
+        "color_corrected": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[image] color_corrected",
+          "markdownDescription": "**[image]** color_corrected"
+        },
+        "constrain_to_rect": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[edit_box] constrain_to_rect",
+          "markdownDescription": "**[edit_box]** constrain_to_rect"
+        },
+        "consume_event": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "consume_event"
+        },
+        "consume_hover_events": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "false で、ホバーを下の要素へ通します",
+          "markdownDescription": "`false` で、ホバーを下の要素へ通します"
+        },
+        "contained": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[scrollbar_box] つまみを親の範囲内に収めます",
+          "markdownDescription": "**[scrollbar_box]** つまみを親の範囲内に収めます"
+        },
+        "control_ids": {
+          "description": "[factory] { \"キー\": \"参照\" }\n・キー名はエンジンが指定するため、固定です\n・値（参照先）は自由に差し替えられます",
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "markdownDescription": "**[factory]** `{ \"キー\": \"参照\" }`\n\n- **キー名はエンジンが指定する**ため、固定です\n- 値（参照先）は自由に差し替えられます"
+        },
+        "control_name": {
+          "type": "string",
+          "description": "[factory] 生成する要素を 1 種類指定します（\"ns.elem\"）",
+          "markdownDescription": "**[factory]** 生成する要素を 1 種類指定します（`\"ns.elem\"`）"
+        },
+        "controls": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/control_entry"
+              }
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "子要素の配列\n・各項目は、キーを 1 つだけ持つオブジェクトです\n・{ \"name\": { ... } }\n・{ \"name@ns.base\": { ... } }（継承）\n・@ で継承した要素に controls を書くと、配列全体が置き換わります\n・\"controls\": \"$変数\" で、丸ごと差し替えることもできます",
+          "markdownDescription": "**子要素の配列**\n\n- 各項目は、**キーを 1 つだけ持つオブジェクト**です\n  - `{ \"name\": { ... } }`\n  - `{ \"name@ns.base\": { ... } }`（継承）\n- `@` で継承した要素に `controls` を書くと、配列全体が置き換わります\n- `\"controls\": \"$変数\"` で、丸ごと差し替えることもできます"
+        },
+        "cycler_manager_size_control_target": {
+          "type": "string",
+          "description": "[grid_page_indicator] cycler_manager_size_control_target",
+          "markdownDescription": "**[grid_page_indicator]** cycler_manager_size_control_target"
+        },
+        "debug": {
+          "anyOf": [
+            {
+              "enum": [
+                "red",
+                "green",
+                "blue",
+                "yellow",
+                "white",
+                "black",
+                "purple",
+                "gray"
+              ]
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "要素の範囲を半透明の色で塗ります（レイアウト確認用）\n・有効な色：red、green、blue、yellow、white、black、purple、gray\n・上記以外の色名は、意図した色になりません",
+          "markdownDescription": "**要素の範囲を半透明の色で塗ります**（レイアウト確認用）\n\n- 有効な色：`red`、`green`、`blue`、`yellow`、`white`、`black`、`purple`、`gray`\n- 上記以外の色名は、意図した色になりません"
+        },
+        "default_control": {
+          "type": "string",
+          "description": "[button / toggle / slider] default 状態の子要素の名前（controls 内の名前と一致させます）",
+          "markdownDescription": "**[button / toggle / slider]** default 状態の子要素の名前（`controls` 内の名前と一致させます）"
+        },
+        "default_focus_precedence": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "初期フォーカスの優先度（大きいほど優先。例：-20〜20）",
+          "markdownDescription": "初期フォーカスの優先度（大きいほど優先。例：`-20`〜`20`）"
+        },
+        "default_size_scales_to_ratio": {
+          "description": "default_size_scales_to_ratio"
+        },
+        "disable_anim_fast_forward": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "disable_anim_fast_forward"
+        },
+        "draggable": {
+          "anyOf": [
+            {
+              "enum": [
+                "vertical",
+                "horizontal",
+                "both"
+              ],
+              "markdownEnumDescriptions": [
+                "縦方向にドラッグ移動",
+                "横方向にドラッグ移動",
+                "縦横どちらにもドラッグ移動"
+              ]
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "ドラッグ移動"
+        },
+        "dropdown_area": {
+          "type": "string",
+          "description": "dropdown_area"
+        },
+        "dropdown_content_control": {
+          "type": "string",
+          "description": "dropdown_content_control"
+        },
+        "dropdown_name": {
+          "type": "string",
+          "description": "dropdown_name"
+        },
+        "enable_directional_toggling": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[toggle] enable_directional_toggling",
+          "markdownDescription": "**[toggle]** enable_directional_toggling"
+        },
+        "enable_profanity_filter": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[label] 不適切語フィルター。他人が入力した文字列を表示する label で使われます",
+          "markdownDescription": "**[label]** 不適切語フィルター。他人が入力した文字列を表示する label で使われます"
+        },
+        "enable_scissor_test": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[custom] enable_scissor_test",
+          "markdownDescription": "**[custom]** enable_scissor_test"
+        },
+        "enabled": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "false で、子孫も含めて locked 状態になります（既定 true）\n・button は locked 状態の見た目に切り替わります\n・#enabled バインドも使えます",
+          "markdownDescription": "`false` で、子孫も含めて **locked 状態**になります（既定 `true`）\n\n- button は locked 状態の見た目に切り替わります\n- `#enabled` バインドも使えます"
+        },
+        "enabled_newline": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[edit_box] 改行を許可します（改行を含むメッセージ用）",
+          "markdownDescription": "**[edit_box]** 改行を許可します（改行を含むメッセージ用）"
+        },
+        "end_event": {
+          "type": "string",
+          "description": "end_event"
+        },
+        "factory": {
+          "$ref": "#/definitions/factory"
+        },
+        "factory_variables": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[factory] 生成した要素に渡す変数名の配列",
+          "markdownDescription": "**[factory]** 生成した要素に渡す変数名の配列"
+        },
+        "fill": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[image] fill",
+          "markdownDescription": "**[image]** fill"
+        },
+        "focus_change_down": {
+          "type": "string",
+          "examples": [
+            "FOCUS_OVERRIDE_STOP"
+          ],
+          "description": "down キーで移動する先の ID。\"FOCUS_OVERRIDE_STOP\" で移動を止める"
+        },
+        "focus_change_left": {
+          "type": "string",
+          "examples": [
+            "FOCUS_OVERRIDE_STOP"
+          ],
+          "description": "left キーで移動する先の ID。\"FOCUS_OVERRIDE_STOP\" で移動を止める"
+        },
+        "focus_change_right": {
+          "type": "string",
+          "examples": [
+            "FOCUS_OVERRIDE_STOP"
+          ],
+          "description": "right キーで移動する先の ID。\"FOCUS_OVERRIDE_STOP\" で移動を止める"
+        },
+        "focus_change_up": {
+          "type": "string",
+          "examples": [
+            "FOCUS_OVERRIDE_STOP"
+          ],
+          "description": "up キーで移動する先の ID。\"FOCUS_OVERRIDE_STOP\" で移動を止める"
+        },
+        "focus_container": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "フォーカスをコンテナ化します"
+        },
+        "focus_container_custom_down": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "other_focus_container_name": {
+                    "type": "string"
+                  },
+                  "focus_id_inside": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[{ other_focus_container_name, focus_id_inside }] 下方向の移動先（focus_navigation_mode_down: \"custom\" 用）",
+          "markdownDescription": "**[{ other_focus_container_name, focus_id_inside }]** 下方向の移動先（`focus_navigation_mode_down: \"custom\"` 用）"
+        },
+        "focus_container_custom_left": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "other_focus_container_name": {
+                    "type": "string"
+                  },
+                  "focus_id_inside": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[{ other_focus_container_name, focus_id_inside }] 左方向の移動先（focus_navigation_mode_left: \"custom\" 用）",
+          "markdownDescription": "**[{ other_focus_container_name, focus_id_inside }]** 左方向の移動先（`focus_navigation_mode_left: \"custom\"` 用）"
+        },
+        "focus_container_custom_right": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "other_focus_container_name": {
+                    "type": "string"
+                  },
+                  "focus_id_inside": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[{ other_focus_container_name, focus_id_inside }] 右方向の移動先（focus_navigation_mode_right: \"custom\" 用）",
+          "markdownDescription": "**[{ other_focus_container_name, focus_id_inside }]** 右方向の移動先（`focus_navigation_mode_right: \"custom\"` 用）"
+        },
+        "focus_container_custom_up": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "other_focus_container_name": {
+                    "type": "string"
+                  },
+                  "focus_id_inside": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[{ other_focus_container_name, focus_id_inside }] 上方向の移動先（focus_navigation_mode_up: \"custom\" 用）",
+          "markdownDescription": "**[{ other_focus_container_name, focus_id_inside }]** 上方向の移動先（`focus_navigation_mode_up: \"custom\"` 用）"
+        },
+        "focus_enabled": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "フォーカスできるか（ゲームパッド・キーボード操作用）"
+        },
+        "focus_identifier": {
+          "type": "string",
+          "description": "フォーカス ID。focus_change_* の移動先として参照されます（#focus_identifier バインドでも上書き可）",
+          "markdownDescription": "フォーカス ID。`focus_change_*` の移動先として参照されます（`#focus_identifier` バインドでも上書き可）"
+        },
+        "focus_magnet_enabled": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "focus_magnet_enabled"
+        },
+        "focus_mapping": {
+          "description": "focus_mapping"
+        },
+        "focus_navigation_mode_down": {
+          "anyOf": [
+            {
+              "enum": [
+                "contained",
+                "stop",
+                "custom",
+                "none",
+                ""
+              ]
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "down 方向のフォーカス移動モード"
+        },
+        "focus_navigation_mode_left": {
+          "anyOf": [
+            {
+              "enum": [
+                "contained",
+                "stop",
+                "custom",
+                "none",
+                ""
+              ]
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "left 方向のフォーカス移動モード"
+        },
+        "focus_navigation_mode_right": {
+          "anyOf": [
+            {
+              "enum": [
+                "contained",
+                "stop",
+                "custom",
+                "none",
+                ""
+              ]
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "right 方向のフォーカス移動モード"
+        },
+        "focus_navigation_mode_up": {
+          "anyOf": [
+            {
+              "enum": [
+                "contained",
+                "stop",
+                "custom",
+                "none",
+                ""
+              ]
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "up 方向のフォーカス移動モード"
+        },
+        "focus_wrap_enabled": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "端まで移動したとき、反対側へ回り込みます"
+        },
+        "follows_cursor": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "カーソルに追従します"
+        },
+        "font_scale_factor": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[label] 文字の拡大率（例：0.5、2.0）",
+          "markdownDescription": "**[label]** 文字の拡大率（例：`0.5`、`2.0`）"
+        },
+        "font_size": {
+          "anyOf": [
+            {
+              "enum": [
+                "small",
+                "normal",
+                "medium",
+                "large",
+                "extra_large"
+              ],
+              "markdownEnumDescriptions": [
+                "小",
+                "標準",
+                "標準と同じ大きさ",
+                "大",
+                "特大"
+              ]
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[label] 文字の大きさ\n・不正な値は normal として扱われます\n・medium は normal と同じ大きさです",
+          "markdownDescription": "**[label]** 文字の大きさ\n\n- 不正な値は `normal` として扱われます\n- `medium` は `normal` と同じ大きさです"
+        },
+        "font_type": {
+          "anyOf": [
+            {
+              "enum": [
+                "smooth",
+                "MinecraftTen",
+                "default",
+                "rune"
+              ],
+              "markdownEnumDescriptions": [
+                "smooth（よく使われる）",
+                "MinecraftTen",
+                "default",
+                "rune"
+              ]
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[label] フォントの種類\n・vanilla で最もよく使われるのは smooth です",
+          "markdownDescription": "**[label]** フォントの種類\n\n- vanilla で最もよく使われるのは `smooth` です"
+        },
+        "force_render_below": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[screen] 下の画面も描画します",
+          "markdownDescription": "**[screen]** 下の画面も描画します"
+        },
+        "force_texture_reload": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[image] パスが変わったときに、テクスチャを再読み込みします",
+          "markdownDescription": "**[image]** パスが変わったときに、テクスチャを再読み込みします"
+        },
+        "full_storage_color": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 4
+            },
+            {
+              "$ref": "#/definitions/dynamic_anim"
+            }
+          ],
+          "description": "[r, g, b] または [r, g, b, a]（各 0〜1）",
+          "markdownDescription": "**[r, g, b]** または [r, g, b, a]（各 0〜1）"
+        },
+        "gamepad_cursor": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[screen] gamepad_cursor",
+          "markdownDescription": "**[screen]** gamepad_cursor"
+        },
+        "gamepad_cursor_deflection_mode": {
+          "description": "[screen] gamepad_cursor_deflection_mode",
+          "markdownDescription": "**[screen]** gamepad_cursor_deflection_mode"
+        },
+        "gamepad_deflection_mode": {
+          "description": "gamepad_deflection_mode"
+        },
+        "gesture_tracking_button": {
+          "description": "ドラッグジェスチャーを受け取るボタン ID（例：button.turn_doll）",
+          "markdownDescription": "ドラッグジェスチャーを受け取るボタン ID（例：`button.turn_doll`）"
+        },
+        "grayscale": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[image] グレースケール表示\n・⚠ HUD 上では効きません（ストア画面などでは #grayscale へのバインドで切り替えます）",
+          "markdownDescription": "**[image]** グレースケール表示\n\n- ⚠ **HUD 上では効きません**（ストア画面などでは `#grayscale` へのバインドで切り替えます）"
+        },
+        "grid_dimension_binding": {
+          "type": "string",
+          "description": "[grid] エンジンから次元を受け取るバインド名",
+          "markdownDescription": "**[grid]** エンジンから次元を受け取るバインド名"
+        },
+        "grid_dimensions": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[grid] [列, 行]\n・[4, 1] は横に 4 個です\n・⚠ 並びは [列, 行] です（[行, 列] ではありません）\n・固定すると maximum_grid_items は無視されます\n・⚠ エンジンのコレクション（form_buttons など）に固定サイズの grid を割り当てると、マス数ぶんの空要素がコレクションに増えます",
+          "markdownDescription": "**[grid]** `[列, 行]`\n\n- `[4, 1]` は横に 4 個です\n- ⚠ 並びは **`[列, 行]`** です（`[行, 列]` ではありません）\n- 固定すると `maximum_grid_items` は無視されます\n- ⚠ エンジンのコレクション（`form_buttons` など）に固定サイズの grid を割り当てると、マス数ぶんの空要素がコレクションに増えます"
+        },
+        "grid_fill_direction": {
+          "anyOf": [
+            {
+              "enum": [
+                "horizontal",
+                "vertical"
+              ],
+              "markdownEnumDescriptions": [
+                "⚠ 指定しないでください",
+                "⚠ 指定しないでください"
+              ]
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[grid] ⚠ 指定しないでください\n・100%c の grid に指定すると、セルが 1 個しか出ず、祖先の %c レイアウト全体が崩壊します（エラーなし）",
+          "markdownDescription": "**[grid]** ⚠ 指定しないでください\n\n- `100%c` の grid に指定すると、セルが 1 個しか出ず、祖先の `%c` レイアウト全体が崩壊します（エラーなし）"
+        },
+        "grid_item_template": {
+          "type": "string",
+          "description": "[grid] 複製するテンプレート要素（\"ns.elem\"）",
+          "markdownDescription": "**[grid]** 複製するテンプレート要素（`\"ns.elem\"`）"
+        },
+        "grid_item_when_current": {
+          "type": "string",
+          "description": "[grid_page_indicator] 現在ページ用テンプレート",
+          "markdownDescription": "**[grid_page_indicator]** 現在ページ用テンプレート"
+        },
+        "grid_item_when_not_current": {
+          "type": "string",
+          "description": "[grid_page_indicator] 非現在ページ用テンプレート",
+          "markdownDescription": "**[grid_page_indicator]** 非現在ページ用テンプレート"
+        },
+        "grid_position": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[列, 行] で子を手動配置します\n・[0, 2] は 1 列目・3 行目です\n・100%c の grid では、空の列が詰められることがあります",
+          "markdownDescription": "**[列, 行]** で子を手動配置します\n\n- `[0, 2]` は 1 列目・3 行目です\n- `100%c` の grid では、空の列が詰められることがあります"
+        },
+        "grid_rescaling_type": {
+          "anyOf": [
+            {
+              "enum": [
+                "horizontal",
+                "vertical"
+              ],
+              "markdownEnumDescriptions": [
+                "列数を「grid 幅 ÷ セル幅」で自動計算",
+                "クラッシュすることがあります"
+              ]
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[grid] 列数の自動計算\n・horizontal : 列数を「grid 幅 ÷ セル幅（切り捨て）」で自動計算します\n・vertical : クラッシュすることがあります",
+          "markdownDescription": "**[grid]** 列数の自動計算\n\n- `horizontal` : 列数を「grid 幅 ÷ セル幅（切り捨て）」で自動計算します\n- `vertical` : クラッシュすることがあります"
+        },
+        "hide_hyphen": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[label] hide_hyphen",
+          "markdownDescription": "**[label]** hide_hyphen"
+        },
+        "hover_alpha": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[carousel_label] hover_alpha",
+          "markdownDescription": "**[carousel_label]** hover_alpha"
+        },
+        "hover_button_name": {
+          "type": "string",
+          "description": "hover_button_name"
+        },
+        "hover_color": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 4
+            },
+            {
+              "$ref": "#/definitions/dynamic_anim"
+            }
+          ],
+          "description": "[r, g, b] または [r, g, b, a]（各 0〜1）",
+          "markdownDescription": "**[r, g, b]** または [r, g, b, a]（各 0〜1）"
+        },
+        "hover_control": {
+          "type": "string",
+          "description": "[button / slider] hover 状態の子要素の名前（controls 内の名前と一致させます）",
+          "markdownDescription": "**[button / slider]** hover 状態の子要素の名前（`controls` 内の名前と一致させます）"
+        },
+        "hover_enabled": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "hover_enabled"
+        },
+        "hover_text_max_width": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[custom] hover_text_max_width",
+          "markdownDescription": "**[custom]** hover_text_max_width"
+        },
+        "ignoreCollectionItem": {
+          "description": "ignoreCollectionItem"
+        },
+        "ignored": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "存在しないものとして扱う（子孫も評価しません）\n・$変数 や式で切り替えます（#バインド は使えません）\n・式での切り替えによく使われます\n・stack_panel の中では、場所も取りません",
+          "markdownDescription": "**存在しないものとして扱う**（子孫も評価しません）\n\n- `$変数` や式で切り替えます（`#バインド` は使えません）\n- 式での切り替えによく使われます\n- stack_panel の中では、場所も取りません"
+        },
+        "images": {
+          "description": "[image_cycler] 画像の配列",
+          "markdownDescription": "**[image_cycler]** 画像の配列"
+        },
+        "indent_control": {
+          "type": "string",
+          "description": "[slider_box] indent_control",
+          "markdownDescription": "**[slider_box]** indent_control"
+        },
+        "inherit_max_sibling_height": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "兄弟の最大高さに揃えます",
+          "markdownDescription": "兄弟の**最大高さ**に揃えます"
+        },
+        "inherit_max_sibling_width": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "兄弟の最大幅に揃えます",
+          "markdownDescription": "兄弟の**最大幅**に揃えます"
+        },
+        "initial_button_slice": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[selection_wheel] 初期スライス",
+          "markdownDescription": "**[selection_wheel]** 初期スライス"
+        },
+        "inline_modal": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "背後への入力を遮断します（modal の仲間）",
+          "markdownDescription": "背後への入力を遮断します（`modal` の仲間）"
+        },
+        "inner_radius": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[selection_wheel] 内側の半径（エモートホイール用）",
+          "markdownDescription": "**[selection_wheel]** 内側の半径（エモートホイール用）"
+        },
+        "is_modal": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[screen] is_modal",
+          "markdownDescription": "**[screen]** is_modal"
+        },
+        "is_showing_menu": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[screen] is_showing_menu",
+          "markdownDescription": "**[screen]** is_showing_menu"
+        },
+        "iterate_left_button_name": {
+          "type": "string",
+          "description": "iterate_left_button_name"
+        },
+        "iterate_right_button_name": {
+          "type": "string",
+          "description": "iterate_right_button_name"
+        },
+        "jump_to_bottom_on_update": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[scroll_view] 内容が更新されたときに、最下部へ移動します（チャット欄向け）",
+          "markdownDescription": "**[scroll_view]** 内容が更新されたときに、最下部へ移動します（チャット欄向け）"
+        },
+        "keep_ratio": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[image] 縦横比を保つか（既定 true）\n・true : 縦横比を保って、中央に収めます\n・false : 引き伸ばします\n・⚠ 単色のバー・枠（textures/ui/White など）には false が必須です。付けないと正方形に縮みます",
+          "markdownDescription": "**[image]** 縦横比を保つか（既定 `true`）\n\n- `true` : 縦横比を保って、中央に収めます\n- `false` : 引き伸ばします\n- ⚠ 単色のバー・枠（`textures/ui/White` など）には **`false` が必須**です。付けないと正方形に縮みます"
+        },
+        "layer": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "描画順\n・親からの相対値です\n・兄弟どうしでは、大きいほうが上に描かれます\n・小さな値（1〜3）がよく使われます。式（\"($baseLayer + 1)\"）も使えます\n・旧 z_order は動作しません",
+          "markdownDescription": "**描画順**\n\n- 親からの**相対値**です\n- 兄弟どうしでは、大きいほうが上に描かれます\n- 小さな値（`1`〜`3`）がよく使われます。式（`\"($baseLayer + 1)\"`）も使えます\n- 旧 `z_order` は動作しません"
+        },
+        "line_padding": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[label] 行間。\\n で改行できます",
+          "markdownDescription": "**[label]** 行間。`\\n` で改行できます"
+        },
+        "load_screen_immediately": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[screen] load_screen_immediately",
+          "markdownDescription": "**[screen]** load_screen_immediately"
+        },
+        "localize": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[label] 翻訳キーとして解釈するか（既定 true）\n・false にすると、キーのまま表示します",
+          "markdownDescription": "**[label]** 翻訳キーとして解釈するか（既定 `true`）\n\n- `false` にすると、キーのまま表示します"
+        },
+        "locked_alpha": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/definitions/dynamic_anim"
+            }
+          ],
+          "description": "[label] locked 状態のときの透明度",
+          "markdownDescription": "**[label]** locked 状態のときの透明度"
+        },
+        "locked_color": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 4
+            },
+            {
+              "$ref": "#/definitions/dynamic_anim"
+            }
+          ],
+          "description": "[label] enabled: false（locked 状態）のときの文字色",
+          "markdownDescription": "**[label]** `enabled: false`（locked 状態）のときの文字色"
+        },
+        "locked_control": {
+          "type": "string",
+          "description": "[button] locked 状態の子要素の名前（enabled: false のときに使われます）",
+          "markdownDescription": "**[button]** locked 状態の子要素の名前（`enabled: false` のときに使われます）"
+        },
+        "low_frequency_rendering": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[screen] low_frequency_rendering",
+          "markdownDescription": "**[screen]** low_frequency_rendering"
+        },
+        "max_children_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[factory] 生成数の上限",
+          "markdownDescription": "**[factory]** 生成数の上限"
+        },
+        "max_length": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[edit_box] 最大文字数",
+          "markdownDescription": "**[edit_box]** 最大文字数"
+        },
+        "max_size": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "$ref": "#/definitions/dynamic_anim"
+            }
+          ],
+          "description": "[幅, 高さ] 最大サイズ\n単位は size と同じです：\n・10 : UI ピクセル\n・\"10px\" : ピクセル（式の中の加減算用）\n・\"50%\" : 親の幅・高さに対する割合\n・\"100%c\" : 子の合計サイズ\n・\"100%cm\" : 子のうち最大のもの\n・\"100%sm\" : 兄弟（の最大）に合わせる\n・\"100%x\" / \"100%y\" : 自分自身の幅 / 高さに対する割合（縦横比固定）\n・\"fill\" : stack_panel などで残り領域を埋める\n・\"default\" : 型ごとの既定サイズ（label はテキストの大きさ、image は親の 100%）\n式も使えます：\"100% - 4px\"、\"100%c + 10px\"、\"-50% + 10px\"\n⚠ 親が \"100%c\"、子が \"100%\" のような循環指定は、エラーなしで UI が崩壊します",
+          "markdownDescription": "**[幅, 高さ]** 最大サイズ\n\n単位は `size` と同じです：\n\n- `10` : UI ピクセル\n- `\"10px\"` : ピクセル（式の中の加減算用）\n- `\"50%\"` : 親の幅・高さに対する割合\n- `\"100%c\"` : 子の合計サイズ\n- `\"100%cm\"` : 子のうち最大のもの\n- `\"100%sm\"` : 兄弟（の最大）に合わせる\n- `\"100%x\"` / `\"100%y\"` : 自分自身の幅 / 高さに対する割合（縦横比固定）\n- `\"fill\"` : stack_panel などで残り領域を埋める\n- `\"default\"` : 型ごとの既定サイズ（label はテキストの大きさ、image は親の 100%）\n\n式も使えます：`\"100% - 4px\"`、`\"100%c + 10px\"`、`\"-50% + 10px\"`\n\n⚠ 親が `\"100%c\"`、子が `\"100%\"` のような循環指定は、エラーなしで UI が崩壊します"
+        },
+        "maximum_grid_items": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[grid] 個数の上限\n・⚠ grid_dimensions を固定した grid では無視されます\n・grid_rescaling_type と組み合わせると有効です",
+          "markdownDescription": "**[grid]** 個数の上限\n\n- ⚠ `grid_dimensions` を固定した grid では**無視**されます\n- `grid_rescaling_type` と組み合わせると有効です"
+        },
+        "min_size": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "$ref": "#/definitions/dynamic_anim"
+            }
+          ],
+          "description": "[幅, 高さ] 最小サイズ\n単位は size と同じです：\n・10 : UI ピクセル\n・\"10px\" : ピクセル（式の中の加減算用）\n・\"50%\" : 親の幅・高さに対する割合\n・\"100%c\" : 子の合計サイズ\n・\"100%cm\" : 子のうち最大のもの\n・\"100%sm\" : 兄弟（の最大）に合わせる\n・\"100%x\" / \"100%y\" : 自分自身の幅 / 高さに対する割合（縦横比固定）\n・\"fill\" : stack_panel などで残り領域を埋める\n・\"default\" : 型ごとの既定サイズ（label はテキストの大きさ、image は親の 100%）\n式も使えます：\"100% - 4px\"、\"100%c + 10px\"、\"-50% + 10px\"\n⚠ 親が \"100%c\"、子が \"100%\" のような循環指定は、エラーなしで UI が崩壊します",
+          "markdownDescription": "**[幅, 高さ]** 最小サイズ\n\n単位は `size` と同じです：\n\n- `10` : UI ピクセル\n- `\"10px\"` : ピクセル（式の中の加減算用）\n- `\"50%\"` : 親の幅・高さに対する割合\n- `\"100%c\"` : 子の合計サイズ\n- `\"100%cm\"` : 子のうち最大のもの\n- `\"100%sm\"` : 兄弟（の最大）に合わせる\n- `\"100%x\"` / `\"100%y\"` : 自分自身の幅 / 高さに対する割合（縦横比固定）\n- `\"fill\"` : stack_panel などで残り領域を埋める\n- `\"default\"` : 型ごとの既定サイズ（label はテキストの大きさ、image は親の 100%）\n\n式も使えます：`\"100% - 4px\"`、`\"100%c + 10px\"`、`\"-50% + 10px\"`\n\n⚠ 親が `\"100%c\"`、子が `\"100%\"` のような循環指定は、エラーなしで UI が崩壊します"
+        },
+        "modal": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "背後への入力を遮断します"
+        },
+        "modifications": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/modification"
+          },
+          "description": "非破壊編集（パック専用の合成機能）\n・使えるのは、下位の層にある、同じファイルパス・同じ namespace の要素を上書きするときだけです\n・自作 UI の中で使うと Unknown property [modifications] になります（その場合は $変数 で差し替えます）\n・⚠ 書き方を 1 つ誤ると、ファイル全体の合成が黙って無効になります（エラーログなし）",
+          "markdownDescription": "**非破壊編集**（パック専用の合成機能）\n\n- 使えるのは、**下位の層にある、同じファイルパス・同じ namespace の要素**を上書きするときだけです\n- 自作 UI の中で使うと `Unknown property [modifications]` になります（その場合は `$変数` で差し替えます）\n- ⚠ 書き方を 1 つ誤ると、**ファイル全体の合成が黙って無効**になります（エラーログなし）"
+        },
+        "next_sub_page_button_name": {
+          "type": "string",
+          "description": "next_sub_page_button_name"
+        },
+        "nineslice_size": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 4
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[image] 9-slice（枠）の枠サイズ\n・四隅を伸ばさずに拡大できます\n・通常はテクスチャと同名の .json（例：textures/ui/frame.json に { \"nineslice_size\": 4, \"base_size\": [16, 16] }）に書きます\n・UI JSON 側には nineslice_size だけ書いても同じ見た目になります\n・⚠ UI JSON 側に base_size を書くと Unknown property になります",
+          "markdownDescription": "**[image]** 9-slice（枠）の枠サイズ\n\n- 四隅を伸ばさずに拡大できます\n- 通常はテクスチャと同名の `.json`（例：`textures/ui/frame.json` に `{ \"nineslice_size\": 4, \"base_size\": [16, 16] }`）に書きます\n- UI JSON 側には `nineslice_size` だけ書いても同じ見た目になります\n- ⚠ UI JSON 側に `base_size` を書くと `Unknown property` になります"
+        },
+        "notify_ellipses_sibling": {
+          "description": "[label] notify_ellipses_sibling",
+          "markdownDescription": "**[label]** notify_ellipses_sibling"
+        },
+        "notify_on_ellipses": {
+          "description": "[label] notify_on_ellipses",
+          "markdownDescription": "**[label]** notify_on_ellipses"
+        },
+        "offset": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "$ref": "#/definitions/dynamic_anim"
+            }
+          ],
+          "description": "[x, y] アンカー点からの移動量\n・10 : UI ピクセル\n・\"50%\" : 親の幅・高さに対する割合\n・\"50%x\" / \"50%y\" : 自分自身の幅 / 高さに対する割合\n・\"50% + 10px\" などの式も使えます",
+          "markdownDescription": "**[x, y]** アンカー点からの移動量\n\n- `10` : UI ピクセル\n- `\"50%\"` : 親の幅・高さに対する割合\n- `\"50%x\"` / `\"50%y\"` : 自分自身の幅 / 高さに対する割合\n- `\"50% + 10px\"` などの式も使えます"
+        },
+        "orientation": {
+          "anyOf": [
+            {
+              "enum": [
+                "vertical",
+                "horizontal"
+              ],
+              "markdownEnumDescriptions": [
+                "縦に積む（既定）",
+                "横に積む"
+              ]
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[stack_panel] 積む方向（既定 vertical）\n・積む方向のサイズを \"fill\" にすると、残りを占有します",
+          "markdownDescription": "**[stack_panel]** 積む方向（既定 `vertical`）\n\n- 積む方向のサイズを `\"fill\"` にすると、残りを占有します"
+        },
+        "outer_radius": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[selection_wheel] 外側の半径（エモートホイール用）",
+          "markdownDescription": "**[selection_wheel]** 外側の半径（エモートホイール用）"
+        },
+        "place_holder_control": {
+          "type": "string",
+          "description": "[edit_box] プレースホルダー要素の名前",
+          "markdownDescription": "**[edit_box]** プレースホルダー要素の名前"
+        },
+        "place_holder_text_hover_color": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 4
+            },
+            {
+              "$ref": "#/definitions/dynamic_anim"
+            }
+          ],
+          "description": "[r, g, b] または [r, g, b, a]（各 0〜1）",
+          "markdownDescription": "**[r, g, b]** または [r, g, b, a]（各 0〜1）"
+        },
+        "pressed_alpha": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[carousel_label] pressed_alpha",
+          "markdownDescription": "**[carousel_label]** pressed_alpha"
+        },
+        "pressed_color": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 4
+            },
+            {
+              "$ref": "#/definitions/dynamic_anim"
+            }
+          ],
+          "description": "[r, g, b] または [r, g, b, a]（各 0〜1）",
+          "markdownDescription": "**[r, g, b]** または [r, g, b, a]（各 0〜1）"
+        },
+        "pressed_control": {
+          "type": "string",
+          "description": "[button] pressed 状態の子要素の名前（controls 内の名前と一致させます）",
+          "markdownDescription": "**[button]** pressed 状態の子要素の名前（`controls` 内の名前と一致させます）"
+        },
+        "prev_sub_page_button_name": {
+          "type": "string",
+          "description": "prev_sub_page_button_name"
+        },
+        "prevent_touch_input": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "prevent_touch_input"
+        },
+        "primary_color": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 4
+            },
+            {
+              "$ref": "#/definitions/dynamic_anim"
+            }
+          ],
+          "description": "[r, g, b] または [r, g, b, a]（各 0〜1）",
+          "markdownDescription": "**[r, g, b]** または [r, g, b, a]（各 0〜1）"
+        },
+        "priority": {
+          "description": "priority"
+        },
+        "progress_control": {
+          "type": "string",
+          "description": "[slider] progress_control",
+          "markdownDescription": "**[slider]** progress_control"
+        },
+        "progress_hover_control": {
+          "type": "string",
+          "description": "[slider] progress_hover_control",
+          "markdownDescription": "**[slider]** progress_hover_control"
+        },
+        "propagate_alpha": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "true で、子にも alpha を掛けます（既定 false）",
+          "markdownDescription": "`true` で、子にも `alpha` を掛けます（既定 `false`）"
+        },
+        "property_bag": {
+          "anyOf": [
+            {
+              "type": "object"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "要素固有のデータ置き場（初期値・ローカル変数）\n・例：{ \"#my_value\": 10 }\n・label の text: \"#名前\" は、property_bag の値をバインドなしで表示できます\n・通常の binding は property_bag を読みません。別のプロパティへ渡すときは view バインドを使います",
+          "markdownDescription": "**要素固有のデータ置き場**（初期値・ローカル変数）\n\n- 例：`{ \"#my_value\": 10 }`\n- label の `text: \"#名前\"` は、property_bag の値をバインドなしで表示できます\n- 通常の binding は property_bag を読みません。別のプロパティへ渡すときは **view バインド**を使います"
+        },
+        "property_bag_for_children": {
+          "anyOf": [
+            {
+              "type": "object"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "子に property_bag を配ります",
+          "markdownDescription": "**子に** property_bag を配ります"
+        },
+        "radio_toggle_group": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[toggle] ラジオ化します\n・同じ toggle_name のトグルが 1 つだけ ON になります\n・初期状態は、どれも未選択です",
+          "markdownDescription": "**[toggle]** ラジオ化します\n\n- 同じ `toggle_name` のトグルが 1 つだけ ON になります\n- 初期状態は、どれも未選択です"
+        },
+        "render_game_behind": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[screen] render_game_behind",
+          "markdownDescription": "**[screen]** render_game_behind"
+        },
+        "render_only_when_topmost": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[screen] render_only_when_topmost",
+          "markdownDescription": "**[screen]** render_only_when_topmost"
+        },
+        "renderer": {
+          "type": "string",
+          "examples": [
+            "inventory_item_renderer",
+            "paper_doll_renderer",
+            "profile_image_renderer",
+            "progress_bar_renderer",
+            "gradient_renderer",
+            "name_tag_renderer",
+            "qr_code_renderer",
+            "animated_gif_renderer",
+            "live_horse_renderer",
+            "equipment_preview_renderer",
+            "enchanting_book_renderer",
+            "banner_pattern_renderer",
+            "vignette_renderer",
+            "cursor_renderer",
+            "trial_time_renderer",
+            "armor_renderer",
+            "live_player_renderer",
+            "actor_portrait_renderer",
+            "bundle_tooltip_renderer",
+            "hover_text_renderer",
+            "flying_item_renderer",
+            "panorama_renderer",
+            "web_view_renderer",
+            "credits_renderer",
+            "splash_text_renderer",
+            "3d_structure_renderer",
+            "hud_player_renderer",
+            "hotbar_renderer",
+            "hotbar_slots_renderer",
+            "hotbar_cooldown_renderer",
+            "heart_renderer",
+            "horse_heart_renderer",
+            "horse_jump_renderer",
+            "dash_renderer",
+            "locator_bar",
+            "hunger_renderer",
+            "bubbles_renderer",
+            "mob_effects_renderer",
+            "editor_gizmo_renderer",
+            "progress_indicator_renderer",
+            "camera_renderer",
+            "editor_volume_highlight_renderer",
+            "editor_compass_renderer",
+            "debug_screen_renderer"
+          ],
+          "description": "[custom] ネイティブレンダラー名（例：paper_doll_renderer、progress_bar_renderer、hotbar_renderer）",
+          "markdownDescription": "**[custom]** ネイティブレンダラー名（例：`paper_doll_renderer`、`progress_bar_renderer`、`hotbar_renderer`）"
+        },
+        "replaced_while_inactive": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[custom] replaced_while_inactive",
+          "markdownDescription": "**[custom]** replaced_while_inactive"
+        },
+        "reset_on_focus_lost": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[toggle] reset_on_focus_lost",
+          "markdownDescription": "**[toggle]** reset_on_focus_lost"
+        },
+        "rotate_speed": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[carousel_label] rotate_speed",
+          "markdownDescription": "**[carousel_label]** rotate_speed"
+        },
+        "rotation": {
+          "description": "[custom / paper_doll_renderer] 回転",
+          "markdownDescription": "**[custom / paper_doll_renderer]** 回転"
+        },
+        "rotation_x": {
+          "description": "[custom] rotation_x",
+          "markdownDescription": "**[custom]** rotation_x"
+        },
+        "rotation_y": {
+          "description": "[custom] rotation_y",
+          "markdownDescription": "**[custom]** rotation_y"
+        },
+        "screen_draws_last": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[screen] screen_draws_last",
+          "markdownDescription": "**[screen]** screen_draws_last"
+        },
+        "screen_not_flushable": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[screen] screen_not_flushable",
+          "markdownDescription": "**[screen]** screen_not_flushable"
+        },
+        "scroll_box_and_track_panel": {
+          "type": "string",
+          "description": "[scroll_view] 子要素の名前: scroll_box_and_track_panel",
+          "markdownDescription": "**[scroll_view]** 子要素の名前: scroll_box_and_track_panel"
+        },
+        "scroll_content": {
+          "type": "string",
+          "description": "[scroll_view] 子要素の名前: scroll_content",
+          "markdownDescription": "**[scroll_view]** 子要素の名前: scroll_content"
+        },
+        "scroll_speed": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[scroll_view] スクロール速度",
+          "markdownDescription": "**[scroll_view]** スクロール速度"
+        },
+        "scroll_view_port": {
+          "type": "string",
+          "description": "[scroll_view] 子要素の名前: scroll_view_port",
+          "markdownDescription": "**[scroll_view]** 子要素の名前: scroll_view_port"
+        },
+        "scrollbar_always_visible": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[scroll_view] スクロールバーを常に表示します",
+          "markdownDescription": "**[scroll_view]** スクロールバーを常に表示します"
+        },
+        "scrollbar_box": {
+          "type": "string",
+          "description": "[scroll_view] 子要素の名前: scrollbar_box",
+          "markdownDescription": "**[scroll_view]** 子要素の名前: scrollbar_box"
+        },
+        "scrollbar_touch_button": {
+          "type": "string",
+          "description": "[scroll_view] タッチ用ボタン ID",
+          "markdownDescription": "**[scroll_view]** タッチ用ボタン ID"
+        },
+        "scrollbar_track": {
+          "type": "string",
+          "description": "[scroll_view] 子要素の名前: scrollbar_track",
+          "markdownDescription": "**[scroll_view]** 子要素の名前: scrollbar_track"
+        },
+        "scrollbar_track_button": {
+          "type": "string",
+          "description": "[scroll_view] トラックのボタン ID",
+          "markdownDescription": "**[scroll_view]** トラックのボタン ID"
+        },
+        "secondary_color": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 4
+            },
+            {
+              "$ref": "#/definitions/dynamic_anim"
+            }
+          ],
+          "description": "[r, g, b] または [r, g, b, a]（各 0〜1）",
+          "markdownDescription": "**[r, g, b]** または [r, g, b, a]（各 0〜1）"
+        },
+        "select_button_name": {
+          "type": "string",
+          "description": "select_button_name"
+        },
+        "selected": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[edit_box] selected",
+          "markdownDescription": "**[edit_box]** selected"
+        },
+        "send_telemetry": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[screen] send_telemetry",
+          "markdownDescription": "**[screen]** send_telemetry"
+        },
+        "shadow": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[label] 文字に影を付けます",
+          "markdownDescription": "**[label]** 文字に影を付けます"
+        },
+        "should_be_skipped_during_automation": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[screen] should_be_skipped_during_automation",
+          "markdownDescription": "**[screen]** should_be_skipped_during_automation"
+        },
+        "should_steal_mouse": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[screen] should_steal_mouse",
+          "markdownDescription": "**[screen]** should_steal_mouse"
+        },
+        "show_persona_coco": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[custom] show_persona_coco",
+          "markdownDescription": "**[custom]** show_persona_coco"
+        },
+        "size": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "$ref": "#/definitions/dynamic_anim"
+            }
+          ],
+          "description": "[幅, 高さ] 要素の大きさ\n幅・高さそれぞれに、次の値を指定できます：\n・10 : UI ピクセル\n・\"10px\" : ピクセル（式の中の加減算用）\n・\"50%\" : 親の幅・高さに対する割合\n・\"100%c\" : 子の合計サイズ\n・\"100%cm\" : 子のうち最大のもの\n・\"100%sm\" : 兄弟（の最大）に合わせる\n・\"100%x\" / \"100%y\" : 自分自身の幅 / 高さに対する割合（縦横比固定）\n・\"fill\" : stack_panel などで残り領域を埋める\n・\"default\" : 型ごとの既定サイズ（label はテキストの大きさ、image は親の 100%）\n式も使えます：\"100% - 4px\"、\"100%c + 10px\"、\"-50% + 10px\"\n⚠ 親が \"100%c\"、子が \"100%\" のような循環指定は、エラーなしで UI が崩壊します",
+          "markdownDescription": "**[幅, 高さ]** 要素の大きさ\n\n幅・高さそれぞれに、次の値を指定できます：\n\n- `10` : UI ピクセル\n- `\"10px\"` : ピクセル（式の中の加減算用）\n- `\"50%\"` : 親の幅・高さに対する割合\n- `\"100%c\"` : 子の合計サイズ\n- `\"100%cm\"` : 子のうち最大のもの\n- `\"100%sm\"` : 兄弟（の最大）に合わせる\n- `\"100%x\"` / `\"100%y\"` : 自分自身の幅 / 高さに対する割合（縦横比固定）\n- `\"fill\"` : stack_panel などで残り領域を埋める\n- `\"default\"` : 型ごとの既定サイズ（label はテキストの大きさ、image は親の 100%）\n\n式も使えます：`\"100% - 4px\"`、`\"100%c + 10px\"`、`\"-50% + 10px\"`\n\n⚠ 親が `\"100%c\"`、子が `\"100%\"` のような循環指定は、エラーなしで UI が崩壊します"
+        },
+        "slice_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[selection_wheel] 分割数（エモートホイール用）",
+          "markdownDescription": "**[selection_wheel]** 分割数（エモートホイール用）"
+        },
+        "slider_box_control": {
+          "type": "string",
+          "description": "[slider] slider_box_control",
+          "markdownDescription": "**[slider]** slider_box_control"
+        },
+        "slider_collection_name": {
+          "type": "string",
+          "description": "[slider] slider_collection_name",
+          "markdownDescription": "**[slider]** slider_collection_name"
+        },
+        "slider_deselected_button": {
+          "type": "string",
+          "description": "[slider] slider_deselected_button",
+          "markdownDescription": "**[slider]** slider_deselected_button"
+        },
+        "slider_direction": {
+          "anyOf": [
+            {
+              "enum": [
+                "vertical",
+                "horizontal"
+              ],
+              "markdownEnumDescriptions": [
+                "縦",
+                "横"
+              ]
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[slider] 方向",
+          "markdownDescription": "**[slider]** 方向"
+        },
+        "slider_name": {
+          "type": "string",
+          "description": "[slider] slider_name",
+          "markdownDescription": "**[slider]** slider_name"
+        },
+        "slider_select_on_hover": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[slider] ホバーで選択",
+          "markdownDescription": "**[slider]** ホバーで選択"
+        },
+        "slider_selected_button": {
+          "type": "string",
+          "description": "[slider] slider_selected_button",
+          "markdownDescription": "**[slider]** slider_selected_button"
+        },
+        "slider_small_decrease_button": {
+          "type": "string",
+          "description": "[slider] slider_small_decrease_button",
+          "markdownDescription": "**[slider]** slider_small_decrease_button"
+        },
+        "slider_small_increase_button": {
+          "type": "string",
+          "description": "[slider] slider_small_increase_button",
+          "markdownDescription": "**[slider]** slider_small_increase_button"
+        },
+        "slider_steps": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[slider] ステップ数",
+          "markdownDescription": "**[slider]** ステップ数"
+        },
+        "slider_track_button": {
+          "type": "string",
+          "description": "[slider] slider_track_button",
+          "markdownDescription": "**[slider]** slider_track_button"
+        },
+        "sound_name": {
+          "type": "string",
+          "description": "[button] 押したときに鳴らす音\n・sound_definitions.json で定義した名前を指定します\n・BGM を鳴らす場合は、\"category\": \"ui\"、\"stream\": true で定義します\n・止めるには、同じ音を sound_volume: 1E-08 で鳴らし直します",
+          "markdownDescription": "**[button]** 押したときに鳴らす音\n\n- `sound_definitions.json` で定義した名前を指定します\n- BGM を鳴らす場合は、`\"category\": \"ui\"`、`\"stream\": true` で定義します\n- 止めるには、同じ音を `sound_volume: 1E-08` で鳴らし直します"
+        },
+        "sound_pitch": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "ピッチ"
+        },
+        "sound_volume": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[button] 音量（0 で無音。1E-08 は音の停止用に使われます）",
+          "markdownDescription": "**[button]** 音量（`0` で無音。`1E-08` は音の停止用に使われます）"
+        },
+        "starting_rotation": {
+          "description": "[custom / paper_doll_renderer] 初期の回転",
+          "markdownDescription": "**[custom / paper_doll_renderer]** 初期の回転"
+        },
+        "state_controls": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[selection_wheel] 状態ごとの子要素の名前の配列",
+          "markdownDescription": "**[selection_wheel]** 状態ごとの子要素の名前の配列"
+        },
+        "target_cycler_to_compare": {
+          "description": "[label_cycler] target_cycler_to_compare",
+          "markdownDescription": "**[label_cycler]** target_cycler_to_compare"
+        },
+        "text": {
+          "type": "string",
+          "description": "[label] 表示するテキスト\n・文字列そのもの（翻訳キーなら翻訳されます）\n・\"$変数\"、\"#バインド\"\n・先頭が ( なら式として解析されます（例：\"('§r' + #item_name)\"）\n・%語 は翻訳キーとして解釈されます。%% で % を表示します\n・§c（色）、§l（太字）、§o（斜体）、§r（リセット）が使えます\n・⚠ 高さが 8 以下だと文字が描画されません（10 は表示）",
+          "markdownDescription": "**[label]** 表示するテキスト\n\n- 文字列そのもの（翻訳キーなら翻訳されます）\n- `\"$変数\"`、`\"#バインド\"`\n- 先頭が `(` なら**式**として解析されます（例：`\"('§r' + #item_name)\"`）\n- `%語` は翻訳キーとして解釈されます。`%%` で `%` を表示します\n- `§c`（色）、`§l`（太字）、`§o`（斜体）、`§r`（リセット）が使えます\n- ⚠ 高さが **8 以下だと文字が描画されません**（10 は表示）"
+        },
+        "text_alignment": {
+          "anyOf": [
+            {
+              "enum": [
+                "left",
+                "center",
+                "right"
+              ],
+              "markdownEnumDescriptions": [
+                "左揃え",
+                "中央揃え",
+                "右揃え"
+              ]
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[label] 文字揃え\n・省略時は、アンカーから決まります",
+          "markdownDescription": "**[label]** 文字揃え\n\n- 省略時は、アンカーから決まります"
+        },
+        "text_box_name": {
+          "type": "string",
+          "description": "[edit_box] テキストボックス名",
+          "markdownDescription": "**[edit_box]** テキストボックス名"
+        },
+        "text_color": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 4
+            },
+            {
+              "$ref": "#/definitions/dynamic_anim"
+            }
+          ],
+          "description": "[r, g, b] または [r, g, b, a]（各 0〜1）",
+          "markdownDescription": "**[r, g, b]** または [r, g, b, a]（各 0〜1）"
+        },
+        "text_control": {
+          "type": "string",
+          "description": "[edit_box] 入力した文字列を表示する label の名前\n・入力値は、この label の #item_name に入ります\n・入力欄を複数置く場合は、入力欄ごとに名前を変えてください",
+          "markdownDescription": "**[edit_box]** 入力した文字列を表示する label の名前\n\n- 入力値は、この label の `#item_name` に入ります\n- 入力欄を複数置く場合は、**入力欄ごとに名前を変えてください**"
+        },
+        "text_edit_box_grid_collection_name": {
+          "type": "string",
+          "description": "[edit_box] text_edit_box_grid_collection_name",
+          "markdownDescription": "**[edit_box]** text_edit_box_grid_collection_name"
+        },
+        "text_labels": {
+          "description": "[label_cycler] テキストの配列",
+          "markdownDescription": "**[label_cycler]** テキストの配列"
+        },
+        "text_tts": {
+          "description": "読み上げ（TTS）用: text_tts"
+        },
+        "text_type": {
+          "type": "string",
+          "examples": [
+            "ExtendedASCII"
+          ],
+          "description": "[edit_box] 入力できる文字種\n・通常は ExtendedASCII を指定します",
+          "markdownDescription": "**[edit_box]** 入力できる文字種\n\n- 通常は `ExtendedASCII` を指定します"
+        },
+        "texture": {
+          "type": "string",
+          "description": "[image] テクスチャのパス\n・パックルートからの、拡張子なしのパスです（例：textures/ui/White）\n・存在しない場合は、紫と黒の missing 表示になります",
+          "markdownDescription": "**[image]** テクスチャのパス\n\n- パックルートからの、**拡張子なし**のパスです（例：`textures/ui/White`）\n- 存在しない場合は、紫と黒の missing 表示になります"
+        },
+        "texture_file_system": {
+          "description": "[image] 外部テクスチャの指定（#bind 経由）\n・サーバーフォームのアイコンは #form_button_texture_file_system で渡されます",
+          "markdownDescription": "**[image]** 外部テクスチャの指定（`#bind` 経由）\n\n- サーバーフォームのアイコンは `#form_button_texture_file_system` で渡されます"
+        },
+        "tiled": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "enum": [
+                "x",
+                "y"
+              ],
+              "markdownEnumDescriptions": [
+                "横だけ繰り返す",
+                "縦だけ繰り返す"
+              ]
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[image] テクスチャを繰り返し描画します\n・true : 縦横に繰り返し\n・\"x\" : 横だけ繰り返し\n・\"y\" : 縦だけ繰り返し",
+          "markdownDescription": "**[image]** テクスチャを繰り返し描画します\n\n- `true` : 縦横に繰り返し\n- `\"x\"` : 横だけ繰り返し\n- `\"y\"` : 縦だけ繰り返し"
+        },
+        "tiled_scale": {
+          "description": "[image] tiled_scale",
+          "markdownDescription": "**[image]** tiled_scale"
+        },
+        "toggle_default_state": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[toggle] 初期状態（true で ON）",
+          "markdownDescription": "**[toggle]** 初期状態（`true` で ON）"
+        },
+        "toggle_grid_collection_name": {
+          "type": "string",
+          "description": "[toggle] toggle_grid_collection_name",
+          "markdownDescription": "**[toggle]** toggle_grid_collection_name"
+        },
+        "toggle_group_default_selected": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[toggle] ラジオの初期選択",
+          "markdownDescription": "**[toggle]** ラジオの初期選択"
+        },
+        "toggle_group_forced_index": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[toggle] ラジオ内の番号（0, 1, 2 …）",
+          "markdownDescription": "**[toggle]** ラジオ内の番号（`0`, `1`, `2` …）"
+        },
+        "toggle_name": {
+          "type": "string",
+          "description": "[toggle] トグル名。同じ名前のトグルはラジオとしてグループ化されます",
+          "markdownDescription": "**[toggle]** トグル名。同じ名前のトグルは**ラジオとしてグループ化**されます"
+        },
+        "toggle_off_button": {
+          "type": "string",
+          "description": "[toggle] OFF にするボタン ID",
+          "markdownDescription": "**[toggle]** OFF にするボタン ID"
+        },
+        "toggle_on_button": {
+          "type": "string",
+          "description": "[toggle] ON にするボタン ID",
+          "markdownDescription": "**[toggle]** ON にするボタン ID"
+        },
+        "toggle_on_hover": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[toggle] ホバーで切り替え",
+          "markdownDescription": "**[toggle]** ホバーで切り替え"
+        },
+        "tooltip_area": {
+          "type": "string",
+          "description": "tooltip_area"
+        },
+        "tooltip_bottom_content_control": {
+          "type": "string",
+          "description": "tooltip_bottom_content_control"
+        },
+        "tooltip_name": {
+          "type": "string",
+          "description": "tooltip_name"
+        },
+        "tooltip_top_content_control": {
+          "type": "string",
+          "description": "tooltip_top_content_control"
+        },
+        "tooltip_tts_value": {
+          "description": "読み上げ（TTS）用: tooltip_tts_value"
+        },
+        "touch_mode": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[scroll_view] touch_mode",
+          "markdownDescription": "**[scroll_view]** touch_mode"
+        },
+        "ttsIgnoreChildrenEnumeration": {
+          "description": "読み上げ（TTS）用: ttsIgnoreChildrenEnumeration"
+        },
+        "ttsSectionContainer": {
+          "description": "読み上げ（TTS）用: ttsSectionContainer"
+        },
+        "tts_control_header": {
+          "description": "読み上げ（TTS）用: tts_control_header"
+        },
+        "tts_control_type_order_priority": {
+          "description": "読み上げ（TTS）用: tts_control_type_order_priority"
+        },
+        "tts_ignore_count": {
+          "description": "読み上げ（TTS）用: tts_ignore_count"
+        },
+        "tts_ignore_subsections": {
+          "description": "読み上げ（TTS）用: tts_ignore_subsections"
+        },
+        "tts_index_priority": {
+          "description": "読み上げ（TTS）用: tts_index_priority"
+        },
+        "tts_inherit_siblings": {
+          "description": "読み上げ（TTS）用: tts_inherit_siblings"
+        },
+        "tts_name": {
+          "description": "読み上げ（TTS）用: tts_name"
+        },
+        "tts_override_control_value": {
+          "description": "読み上げ（TTS）用: tts_override_control_value"
+        },
+        "tts_play_on_unchanged_focus_control": {
+          "description": "読み上げ（TTS）用: tts_play_on_unchanged_focus_control"
+        },
+        "tts_section_header": {
+          "description": "読み上げ（TTS）用: tts_section_header"
+        },
+        "tts_skip_children": {
+          "description": "読み上げ（TTS）用: tts_skip_children"
+        },
+        "tts_skip_enumeration": {
+          "description": "読み上げ（TTS）用: tts_skip_enumeration"
+        },
+        "tts_skip_message": {
+          "description": "読み上げ（TTS）用: tts_skip_message"
+        },
+        "tts_toggle_off": {
+          "description": "読み上げ（TTS）用: tts_toggle_off"
+        },
+        "tts_toggle_on": {
+          "description": "読み上げ（TTS）用: tts_toggle_on"
+        },
+        "tts_value_changed": {
+          "description": "読み上げ（TTS）用: tts_value_changed"
+        },
+        "tts_value_order_priority": {
+          "description": "読み上げ（TTS）用: tts_value_order_priority"
+        },
+        "unchecked_control": {
+          "type": "string",
+          "description": "[toggle] 状態ごとの子の名前",
+          "markdownDescription": "**[toggle]** 状態ごとの子の名前"
+        },
+        "unchecked_hover_control": {
+          "type": "string",
+          "description": "[toggle] 状態ごとの子の名前",
+          "markdownDescription": "**[toggle]** 状態ごとの子の名前"
+        },
+        "unchecked_locked_control": {
+          "type": "string",
+          "description": "[toggle] 状態ごとの子の名前",
+          "markdownDescription": "**[toggle]** 状態ごとの子の名前"
+        },
+        "unchecked_locked_hover_control": {
+          "type": "string",
+          "description": "[toggle] 状態ごとの子の名前",
+          "markdownDescription": "**[toggle]** 状態ごとの子の名前"
+        },
+        "use_anchored_offset": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "バインドの値で位置を動かします\n・true にして、バインド #anchored_offset_value_x / #anchored_offset_value_y に値を渡します",
+          "markdownDescription": "バインドの値で位置を動かします\n\n- `true` にして、バインド `#anchored_offset_value_x` / `#anchored_offset_value_y` に値を渡します"
+        },
+        "use_child_anchors": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "子のアンカーを使います"
+        },
+        "use_custom_pocket_toast": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[screen] use_custom_pocket_toast",
+          "markdownDescription": "**[screen]** use_custom_pocket_toast"
+        },
+        "use_last_focus": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "コンテナ内で、最後にフォーカスしていたものを記憶します"
+        },
+        "use_priority": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[stack_panel] use_priority",
+          "markdownDescription": "**[stack_panel]** use_priority"
+        },
+        "use_selected_skin": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[custom / paper_doll_renderer] 選択中のスキンを使います",
+          "markdownDescription": "**[custom / paper_doll_renderer]** 選択中のスキンを使います"
+        },
+        "uv": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "$ref": "#/definitions/dynamic_anim"
+            }
+          ],
+          "description": "[u, v] 切り出し開始位置\n・テクスチャのピクセル単位です\n・@アニメ の参照も使えます\n・例：16px のテクスチャで uv: [0, 0] + uv_size: [8, 8] → 左上の 1/4",
+          "markdownDescription": "**[u, v]** 切り出し開始位置\n\n- **テクスチャのピクセル単位**です\n- `@アニメ` の参照も使えます\n- 例：16px のテクスチャで `uv: [0, 0]` + `uv_size: [8, 8]` → 左上の 1/4"
+        },
+        "uv_size": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "$ref": "#/definitions/dynamic_anim"
+            }
+          ],
+          "description": "[u, v] 切り出す大きさ\n・テクスチャのピクセル単位です\n・uv と組み合わせて使います",
+          "markdownDescription": "**[u, v]** 切り出す大きさ\n\n- **テクスチャのピクセル単位**です\n- `uv` と組み合わせて使います"
+        },
+        "variables": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/conditional_variable"
+              }
+            },
+            {
+              "$ref": "#/definitions/conditional_variable"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "条件付き変数\n・requires に使えるもの：$変数、式、\"true\"（#バインド は使えません）\n・条件を満たしたものが上から順に適用され、後に書いたものが勝ちます\n・祖先で定義した $変数 も参照できます",
+          "markdownDescription": "**条件付き変数**\n\n```\n\"variables\": [\n  { \"requires\": \"$desktop_screen\", \"$size\": [280, 100] },\n  { \"requires\": \"$pocket_screen\",  \"$size\": [\"100%\", \"100%\"] }\n]\n```\n\n- `requires` に使えるもの：`$変数`、式、`\"true\"`（`#バインド` は使えません）\n- 条件を満たしたものが**上から順に**適用され、**後に書いたものが勝ちます**\n- 祖先で定義した `$変数` も参照できます"
+        },
+        "virtual_keyboard_buffer_control": {
+          "type": "string",
+          "description": "[edit_box] virtual_keyboard_buffer_control",
+          "markdownDescription": "**[edit_box]** virtual_keyboard_buffer_control"
+        },
+        "visible": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "表示するか（既定 true）\n・#バインド や式も使えます\n・false でも評価は行われます\n・stack_panel の中では、false の子は場所を取りません",
+          "markdownDescription": "**表示するか**（既定 `true`）\n\n- `#バインド` や式も使えます\n- `false` でも評価は行われます\n- stack_panel の中では、`false` の子は場所を取りません"
+        },
+        "zip_folder": {
+          "description": "[image] パック内テクスチャの指定（#bind 経由）。texture_file_system と組み合わせて使われます",
+          "markdownDescription": "**[image]** パック内テクスチャの指定（`#bind` 経由）。`texture_file_system` と組み合わせて使われます"
+        }
+      },
+      "patternProperties": {
+        "^\\$[A-Za-z0-9_.]+(\\|default)?$": {
+          "description": "変数の定義（例: \"$title|default\": \"Hello\"）"
+        }
+      },
+      "additionalProperties": false,
+      "defaultSnippets": [
+        {
+          "label": "label",
+          "description": "テキスト",
+          "body": {
+            "type": "label",
+            "text": "${1:text}",
+            "size": [
+              "default",
+              10
+            ],
+            "color": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "label": "image",
+          "description": "画像",
+          "body": {
+            "type": "image",
+            "texture": "${1:textures/ui/White}",
+            "size": [
+              16,
+              16
+            ]
+          }
+        },
+        {
+          "label": "panel",
+          "description": "パネル",
+          "body": {
+            "type": "panel",
+            "size": [
+              "100%",
+              "100%"
+            ],
+            "controls": []
+          }
+        },
+        {
+          "label": "stack_panel",
+          "description": "縦横に積むパネル",
+          "body": {
+            "type": "stack_panel",
+            "orientation": "${1|vertical,horizontal|}",
+            "size": [
+              "100%c",
+              "100%c"
+            ],
+            "controls": []
+          }
+        },
+        {
+          "label": "button",
+          "description": "ボタン（common.button などを継承して使う）",
+          "body": {
+            "$button_text": "${1:text}",
+            "$pressed_button_name": "${2:button.my_action}",
+            "size": [
+              60,
+              16
+            ]
+          }
+        }
+      ]
+    },
+    "animation": {
+      "type": "object",
+      "description": "アニメーション定義。派生（\"a@b\"）では anim_type を省略可",
+      "properties": {
+        "anim_type": {
+          "description": "アニメの種類（派生 \"a@b\" では省略できます）",
+          "enum": [
+            "alpha",
+            "offset",
+            "size",
+            "color",
+            "flip_book",
+            "aseprite_flip_book",
+            "wait",
+            "uv",
+            "clip"
+          ],
+          "markdownEnumDescriptions": [
+            "透明度",
+            "位置",
+            "サイズ",
+            "色",
+            "コマ送り（UV）",
+            "Aseprite 形式のコマ送り",
+            "待機",
+            "UV",
+            "切り取り"
+          ],
+          "markdownDescription": "**アニメの種類**（派生 `\"a@b\"` では省略できます）"
+        },
+        "from": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              },
+              "minItems": 2,
+              "maxItems": 4
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "開始値\n・alpha : 数値\n・offset / size : [x, y]\n・color : [r, g, b, a]",
+          "markdownDescription": "**開始値**\n\n- `alpha` : 数値\n- `offset` / `size` : `[x, y]`\n- `color` : `[r, g, b, a]`"
+        },
+        "to": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              },
+              "minItems": 2,
+              "maxItems": 4
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "終了値（from と同じ形式）",
+          "markdownDescription": "**終了値**（`from` と同じ形式）"
+        },
+        "duration": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "長さ（秒）",
+          "markdownDescription": "**長さ**（秒）"
+        },
+        "easing": {
+          "anyOf": [
+            {
+              "enum": [
+                "linear",
+                "spring",
+                "in_sine",
+                "out_sine",
+                "in_out_sine",
+                "in_quad",
+                "out_quad",
+                "in_out_quad",
+                "in_cubic",
+                "out_cubic",
+                "in_out_cubic",
+                "in_quart",
+                "out_quart",
+                "in_out_quart",
+                "in_quint",
+                "out_quint",
+                "in_out_quint",
+                "in_expo",
+                "out_expo",
+                "in_out_expo",
+                "in_circ",
+                "out_circ",
+                "in_out_circ",
+                "in_back",
+                "out_back",
+                "in_out_back",
+                "in_elastic",
+                "out_elastic",
+                "in_out_elastic",
+                "in_bounce",
+                "out_bounce",
+                "in_out_bounce"
+              ]
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "イージング（変化の緩急）\n・linear、spring\n・in_ / out_ / in_out_ + sine、quad、cubic、quart、quint、expo、circ、back、elastic、bounce",
+          "markdownDescription": "**イージング**（変化の緩急）\n\n- `linear`、`spring`\n- `in_` / `out_` / `in_out_` + `sine`、`quad`、`cubic`、`quart`、`quint`、`expo`、`circ`、`back`、`elastic`、`bounce`"
+        },
+        "next": {
+          "type": "string",
+          "description": "次のアニメ（\"@ns.anim\"）\n・自分自身を指すと、ループします",
+          "markdownDescription": "**次のアニメ**（`\"@ns.anim\"`）\n\n- 自分自身を指すと、ループします"
+        },
+        "play_event": {
+          "type": "string",
+          "examples": [
+            "screen.entrance_push",
+            "screen.entrance_pop",
+            "screen.exit_push",
+            "screen.exit_pop",
+            "screen.entrance_end",
+            "screen.exit_end",
+            "screen_animation_reset",
+            "hud_title_text_complete",
+            "hud_actionbar_text_complete",
+            "hud_subtitle_text_complete"
+          ],
+          "description": "再生を開始するイベント\n・画面イベント：screen.entrance_push、screen.entrance_pop、screen.exit_push、screen.exit_pop\n・独自のボタン ID（button_mappings の to_button_id）",
+          "markdownDescription": "**再生を開始するイベント**\n\n- 画面イベント：`screen.entrance_push`、`screen.entrance_pop`、`screen.exit_push`、`screen.exit_pop`\n- 独自のボタン ID（`button_mappings` の `to_button_id`）"
+        },
+        "start_event": {
+          "type": "string",
+          "description": "アニメの開始時に発火するイベント"
+        },
+        "end_event": {
+          "type": "string",
+          "description": "アニメの終了時に発火するイベント"
+        },
+        "reset_event": {
+          "type": "string",
+          "description": "リセットのトリガーとなるイベント"
+        },
+        "destroy_at_end": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "終了時に要素を破棄します（アニメを持つ要素の子孫のみ対象）"
+        },
+        "activated": {
+          "type": "string",
+          "description": "\"#active\" などで、アニメのオン・オフを切り替えます",
+          "markdownDescription": "`\"#active\"` などで、アニメのオン・オフを切り替えます"
+        },
+        "resettable": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "resettable"
+        },
+        "reversible": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "reversible"
+        },
+        "scale_from_starting_alpha": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "scale_from_starting_alpha"
+        },
+        "looping": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "looping"
+        },
+        "wait_until_rendered_to_play": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "wait_until_rendered_to_play"
+        },
+        "initial_uv": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[flip_book] 最初のコマの UV",
+          "markdownDescription": "**[flip_book]** 最初のコマの UV"
+        },
+        "frame_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[flip_book] コマ数",
+          "markdownDescription": "**[flip_book]** コマ数"
+        },
+        "frame_step": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[flip_book] 1 コマごとの UV の移動量",
+          "markdownDescription": "**[flip_book]** 1 コマごとの UV の移動量"
+        },
+        "fps": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[flip_book] 1 秒あたりのコマ数",
+          "markdownDescription": "**[flip_book]** 1 秒あたりのコマ数"
+        },
+        "orientation": {
+          "anyOf": [
+            {
+              "enum": [
+                "horizontal",
+                "vertical"
+              ]
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[flip_book] コマの並ぶ方向",
+          "markdownDescription": "**[flip_book]** コマの並ぶ方向"
+        }
+      },
+      "patternProperties": {
+        "^\\$[A-Za-z0-9_.]+(\\|default)?$": {
+          "description": "変数の定義"
+        }
+      },
+      "additionalProperties": false
+    },
+    "top_level_entry": {
+      "type": "object",
+      "description": "トップレベルの要素 / アニメ。キーは \"name\"、\"name@ns.base\"、\"a/b/c\"（下位の層の子孫を上書き）の形式",
+      "if": {
+        "required": [
+          "anim_type"
+        ]
+      },
+      "then": {
+        "$ref": "#/definitions/animation"
+      },
+      "else": {
+        "anyOf": [
+          {
+            "$ref": "#/definitions/element"
+          },
+          {
+            "$ref": "#/definitions/animation"
+          }
+        ]
+      }
+    }
+  }
+}
