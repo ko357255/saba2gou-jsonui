@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Minecraft Bedrock Edition JSON UI",
-  "description": "統合版マインクラフト（Bedrock Edition）のリソースパックで使う、ui/*.json（JSON UI）用のスキーマです。",
+  "description": "統合版マインクラフト（Bedrock Edition）のリソースパックで使う、ui/*.json（JSON UI）用のスキーマです。\n（統合版 39・Minecraft v26.71 の実機検証に基づいて改訂）",
   "type": "object",
   "properties": {
     "$schema": {
@@ -22,7 +22,7 @@
     }
   },
   "patternProperties": {
-    "^\\$[A-Za-z0-9_.]+$": {
+    "^\\$[A-Za-z0-9_.\\-]+(\\|default)?$": {
       "description": "[_global_variables.json] 全 namespace から参照できる定数変数",
       "markdownDescription": "**[_global_variables.json]** 全 namespace から参照できる定数変数"
     }
@@ -33,12 +33,24 @@
   "definitions": {
     "dynamic": {
       "type": "string",
-      "pattern": "^[$#(]",
+      "pattern": "^(\\$[A-Za-z0-9_.\\-]+|#.+|\\(.*)$",
+      "patternErrorMessage": "一覧の値か、\"$変数\"・\"#名前\"・\"(式)\" で書きます。参照側に |default は書けません（\"$x|default\" ではなく \"$x\"、guide §2.6）",
+      "allOf": [
+        {
+          "$ref": "#/definitions/expression_guard"
+        }
+      ],
       "$comment": "$変数 / #バインド / (式) のいずれか"
     },
     "dynamic_anim": {
       "type": "string",
-      "pattern": "^[$#(@]",
+      "pattern": "^(\\$[A-Za-z0-9_.\\-]+|#.+|\\(.*|@.+)$",
+      "patternErrorMessage": "\"$変数\"・\"#名前\"・\"(式)\"・\"@アニメ\" のどれかで書きます。参照側に |default は書けません",
+      "allOf": [
+        {
+          "$ref": "#/definitions/expression_guard"
+        }
+      ],
       "$comment": "$変数 / #バインド / (式) / @アニメ参照 のいずれか"
     },
     "binding": {
@@ -59,8 +71,13 @@
             "#collection_index",
             "#collection_length"
           ],
-          "description": "取得するエンジン値\n・例：#hud_title_text_string、#form_text、#form_button_text、#toggle_state、#item_name\n・式も使えます（例：\"(not #is_on_sale)\"）",
-          "markdownDescription": "**取得するエンジン値**\n\n- 例：`#hud_title_text_string`、`#form_text`、`#form_button_text`、`#toggle_state`、`#item_name`\n- 式も使えます（例：`\"(not #is_on_sale)\"`）"
+          "description": "取得するエンジン値\n・例：#hud_title_text_string、#form_text、#form_button_text、#toggle_state、#item_name\n・式も使えます（例：\"(not #is_on_sale)\"）\n・式が効くのは、書き込み先が #visible・#enabled で結果が真偽値のときだけです。それ以外の計算は view で書きます\n・⚠ collection の binding_name に文字列の引き算を書くと、Minecraft が止まることがあります",
+          "markdownDescription": "**取得するエンジン値**\n\n- 例：`#hud_title_text_string`、`#form_text`、`#form_button_text`、`#toggle_state`、`#item_name`\n- 式も使えます（例：`\"(not #is_on_sale)\"`）\n- 式が効くのは、書き込み先が `#visible`・`#enabled` で結果が真偽値のときだけです。それ以外の計算は view で書きます\n- ⚠ collection の binding_name に文字列の引き算を書くと、Minecraft が止まることがあります",
+          "allOf": [
+            {
+              "$ref": "#/definitions/expression_guard"
+            }
+          ]
         },
         "binding_name_override": {
           "type": "string",
@@ -153,8 +170,8 @@
               "$ref": "#/definitions/dynamic"
             }
           ],
-          "description": "更新のタイミング\n・値：always、always_when_visible、visible、once、visibility_changed、none",
-          "markdownDescription": "**更新のタイミング**\n\n- 値：`always`、`always_when_visible`、`visible`、`once`、`visibility_changed`、`none`"
+          "description": "更新のタイミング\n・値：always、always_when_visible、visible、once、visibility_changed、none\n・visible: false の要素では visible・visibility_changed は更新されません（always か省略にする）\n・未知の値はログなしで none 扱いです",
+          "markdownDescription": "**更新のタイミング**\n\n- 値：`always`、`always_when_visible`、`visible`、`once`、`visibility_changed`、`none`\n- `visible: false` の要素では `visible`・`visibility_changed` は更新されません（`always` か省略にする）\n- 未知の値はログなしで `none` 扱いです"
         },
         "source_control_name": {
           "type": "string",
@@ -163,8 +180,13 @@
         },
         "source_property_name": {
           "type": "string",
-          "description": "[view] 読む値（式）\n・# を最低 1 つ含める必要があります（定数式や $ だけの式は無効です）\n・式は 3 段以内にします。深くなる場合は、途中の値を別のプロパティに受けて次の binding で使います",
-          "markdownDescription": "**[view]** 読む値（式）\n\n- `#` を**最低 1 つ含める**必要があります（定数式や `$` だけの式は無効です）\n- 式は **3 段以内**にします。深くなる場合は、途中の値を別のプロパティに受けて次の binding で使います"
+          "description": "[view] 読む値：\"#名前\" か \"(式)\"\n・式には # が 1 つ以上必要です（定数だけの式は Must define a source property name。定数は property_bag に置いて #名前 で写す）\n・演算子は not and or = > < + - * / だけ。>=・!=・% は使えません\n・小数は .5 の形で書きます（0.5 は 0 になる）\n・) が k 個続く箇所は、エンジン上 2k−1 個必要です（)) は 1 個分しか閉じない、guide §6.4）\n・文字列を数値で割ると Minecraft が固まります\n・同じ要素の bindings は上から順に評価されます。途中の値を別の #名前 に受けると式が短くなります",
+          "markdownDescription": "**[view] 読む値**：`\"#名前\"` か `\"(式)\"`\n\n- 式には `#` が 1 つ以上必要です（定数だけの式は `Must define a source property name`。定数は property_bag に置いて `#名前` で写す）\n- 演算子は `not and or = > < + - * /` だけ。`>=`・`!=`・`%` は使えません\n- 小数は `.5` の形で書きます（`0.5` は 0 になる）\n- `)` が k 個続く箇所は、エンジン上 2k−1 個必要です（`))` は 1 個分しか閉じない、guide §6.4）\n- 文字列を数値で割ると Minecraft が固まります\n- 同じ要素の bindings は上から順に評価されます。途中の値を別の `#名前` に受けると式が短くなります",
+          "allOf": [
+            {
+              "$ref": "#/definitions/expression_guard"
+            }
+          ]
         },
         "target_property_name": {
           "type": "string",
@@ -176,8 +198,8 @@
             "#collection_length",
             "#clip_ratio"
           ],
-          "description": "[view] 書き込み先のプロパティ（例：#visible、#text、#clip_ratio）",
-          "markdownDescription": "**[view]** 書き込み先のプロパティ（例：`#visible`、`#text`、`#clip_ratio`）"
+          "description": "[view] 書き込み先（#名前）\n・見た目に効く主なもの：#text（label の \"text\": \"#text\" が必要）、#visible・#enabled（真偽値が必要。0 や 'false' では隠れない）、#alpha、#texture、#clip_ratio、#maximum_grid_items、#collection_length、#item_id_aux、#toggle_state\n・#color：property_bag の 4 要素の配列を写したときだけ変わります\n・#anchored_offset_value_x/y：\"use_anchored_offset\": true が必要。値は親の大きさに対する割合\n・#size_binding_x/y：親の大きさの倍数。バインドしない軸を default・fill にすると落ちます\n・#font_scale_factor：label に \"font_scale_factor\": \"#font_scale_factor\" が必要\n・書けないもの：#layer・#uv・#min_size・#max_size・#font_size・#anchor_from・#anchor_to・#clip_direction など\n・source_property_name と同じ名前を含めると自己参照ループになります（同じ名前を 2 回書くと固まる）",
+          "markdownDescription": "**[view] 書き込み先**（`#名前`）\n\n- 見た目に効く主なもの：`#text`（label の `\"text\": \"#text\"` が必要）、`#visible`・`#enabled`（真偽値が必要。0 や `'false'` では隠れない）、`#alpha`、`#texture`、`#clip_ratio`、`#maximum_grid_items`、`#collection_length`、`#item_id_aux`、`#toggle_state`\n- `#color`：property_bag の 4 要素の配列を写したときだけ変わります\n- `#anchored_offset_value_x/y`：`\"use_anchored_offset\": true` が必要。値は親の大きさに対する割合\n- `#size_binding_x/y`：親の大きさの倍数。バインドしない軸を `default`・`fill` にすると落ちます\n- `#font_scale_factor`：label に `\"font_scale_factor\": \"#font_scale_factor\"` が必要\n- 書けないもの：`#layer`・`#uv`・`#min_size`・`#max_size`・`#font_size`・`#anchor_from`・`#anchor_to`・`#clip_direction` など\n- `source_property_name` と同じ名前を含めると自己参照ループになります（同じ名前を 2 回書くと固まる）"
         },
         "resolve_sibling_scope": {
           "anyOf": [
@@ -201,25 +223,59 @@
           ],
           "description": "true で、このバインディングを無効化します",
           "markdownDescription": "`true` で、このバインディングを無効化します"
+        },
+        "resolve_ancestor_scope": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "[view] 探索の起点を祖先側に広げる（vanilla では未使用）"
         }
       },
       "additionalProperties": false,
-      "if": {
-        "properties": {
-          "binding_type": {
-            "const": "view"
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "binding_type": {
+                "const": "view"
+              }
+            },
+            "required": ["binding_type"]
+          },
+          "then": {
+            "required": ["source_property_name", "target_property_name"],
+            "properties": {
+              "source_property_name": {
+                "pattern": "#|^\\$"
+              }
+            }
           }
         },
-        "required": ["binding_type"]
-      },
-      "then": {
-        "required": ["source_property_name", "target_property_name"],
-        "properties": {
-          "source_property_name": {
-            "pattern": "#|^\\$"
+        {
+          "if": {
+            "properties": {
+              "binding_type": {
+                "const": "view"
+              }
+            },
+            "required": ["binding_type"]
+          },
+          "then": {
+            "required": ["source_property_name", "target_property_name"],
+            "properties": {
+              "source_property_name": {
+                "pattern": "#|^\\$",
+                "patternErrorMessage": "view の値には # が 1 つ以上必要です。定数は property_bag に置いて \"#名前\" で写します（guide §6.1）"
+              }
+            }
           }
         }
-      }
+      ]
     },
     "button_mapping": {
       "type": "object",
@@ -481,6 +537,17 @@
             }
           ],
           "description": "生成数の上限"
+        },
+        "insert_location": {
+          "anyOf": [
+            {
+              "enum": ["front", "back"]
+            },
+            {
+              "$ref": "#/definitions/dynamic"
+            }
+          ],
+          "description": "生成した要素を置く位置（\"front\" のときだけ前、それ以外は後ろ）"
         }
       },
       "additionalProperties": false
@@ -492,7 +559,7 @@
         "array_name": {
           "anyOf": [
             {
-              "enum": ["controls", "bindings", "button_mappings", "anims"]
+              "enum": ["controls", "bindings", "button_mappings", "anims", "variables"]
             },
             {
               "$ref": "#/definitions/dynamic"
@@ -518,10 +585,10 @@
         },
         "control_name": {
           "type": "string",
-          "description": "controls 専用の対象指定。insert_after / insert_before / remove / replace のみ。存在しない名前だとファイル全体が無効になる"
+          "description": "controls 専用の対象指定（insert_after / insert_before / remove / replace）。⚠ vanilla に存在しない名前だと、そのファイルの改変がログなしで全部無効になります"
         },
         "where": {
-          "description": "array_name 方式の対象指定。書いたキーは中身まで完全一致が必要。一致しなければ何もしない"
+          "description": "array_name 方式の対象指定。書いたキーは中身まで完全一致が必要です。controls では { \"名前\": {} } の形は一致しません。remove には使えません（何もしない）"
         },
         "target": {
           "description": "move_after / move_before / swap の基準要素"
@@ -634,14 +701,8 @@
             "required": ["operation"]
           },
           "then": {
-            "oneOf": [
-              {
-                "required": ["control_name"]
-              },
-              {
-                "required": ["array_name", "where"]
-              }
-            ]
+            "required": ["control_name"],
+            "errorMessage": "remove は control_name で指定します。where で指定した remove は何もしません（v269 で確定、guide §3.2）"
           }
         },
         {
@@ -773,6 +834,33 @@
               }
             }
           }
+        },
+        {
+          "if": {
+            "required": ["array_name"],
+            "properties": {
+              "array_name": {
+                "const": "variables"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/definitions/conditional_variable"
+                    }
+                  },
+                  {
+                    "$ref": "#/definitions/conditional_variable"
+                  }
+                ]
+              }
+            }
+          }
         }
       ],
       "defaultSnippets": [
@@ -796,13 +884,27 @@
       "description": "条件付き変数。requires が真のとき $変数 を適用（後に書いたものが勝つ）",
       "properties": {
         "requires": {
-          "description": "$変数・式・\"true\"。# バインドは使えない",
+          "description": "$変数・$ の式・true。# バインドは使えません。⚠ 未定義の $変数 を書くと HUD・チャット・ポーズ画面が全部止まります（\"$x|default\" で必ず定義）。文字列 \"false\" も真として適用されるので書きません",
           "anyOf": [
             {
               "type": "boolean"
             },
             {
-              "type": "string"
+              "type": "string",
+              "allOf": [
+                {
+                  "not": {
+                    "enum": ["false", "False", "FALSE"]
+                  }
+                },
+                {
+                  "pattern": "^(?!.*#)",
+                  "patternErrorMessage": "requires に # バインドは使えません（$変数と $ の式だけ）"
+                },
+                {
+                  "$ref": "#/definitions/expression_guard"
+                }
+              ]
             }
           ]
         }
@@ -819,6 +921,10 @@
       "maxProperties": 1,
       "additionalProperties": {
         "$ref": "#/definitions/element"
+      },
+      "propertyNames": {
+        "pattern": "^(\\$.*|[^.@]+(@.+)?|[^@]*/.*)$",
+        "patternErrorMessage": "要素名（@ の前）に . を使えません。. の前が namespace と読まれます（guide §14.6）"
       }
     },
     "element": {
@@ -1351,7 +1457,7 @@
                     }
                   },
                   "patternProperties": {
-                    "^\\$[A-Za-z0-9_.]+(\\|default)?$": {
+                    "^\\$[A-Za-z0-9_.\\-]+(\\|default)?$": {
                       "description": "変数の定義（例: \"$title|default\": \"Hello\"）"
                     }
                   },
@@ -1706,7 +1812,7 @@
                     }
                   },
                   "patternProperties": {
-                    "^\\$[A-Za-z0-9_.]+(\\|default)?$": {
+                    "^\\$[A-Za-z0-9_.\\-]+(\\|default)?$": {
                       "description": "変数の定義（例: \"$title|default\": \"Hello\"）"
                     }
                   },
@@ -2106,7 +2212,7 @@
                     }
                   },
                   "patternProperties": {
-                    "^\\$[A-Za-z0-9_.]+(\\|default)?$": {
+                    "^\\$[A-Za-z0-9_.\\-]+(\\|default)?$": {
                       "description": "変数の定義（例: \"$title|default\": \"Hello\"）"
                     }
                   },
@@ -2464,7 +2570,7 @@
                     }
                   },
                   "patternProperties": {
-                    "^\\$[A-Za-z0-9_.]+(\\|default)?$": {
+                    "^\\$[A-Za-z0-9_.\\-]+(\\|default)?$": {
                       "description": "変数の定義（例: \"$title|default\": \"Hello\"）"
                     }
                   },
@@ -2855,7 +2961,7 @@
                     }
                   },
                   "patternProperties": {
-                    "^\\$[A-Za-z0-9_.]+(\\|default)?$": {
+                    "^\\$[A-Za-z0-9_.\\-]+(\\|default)?$": {
                       "description": "変数の定義（例: \"$title|default\": \"Hello\"）"
                     }
                   },
@@ -3312,7 +3418,7 @@
                     }
                   },
                   "patternProperties": {
-                    "^\\$[A-Za-z0-9_.]+(\\|default)?$": {
+                    "^\\$[A-Za-z0-9_.\\-]+(\\|default)?$": {
                       "description": "変数の定義（例: \"$title|default\": \"Hello\"）"
                     }
                   },
@@ -3679,7 +3785,7 @@
                     }
                   },
                   "patternProperties": {
-                    "^\\$[A-Za-z0-9_.]+(\\|default)?$": {
+                    "^\\$[A-Za-z0-9_.\\-]+(\\|default)?$": {
                       "description": "変数の定義（例: \"$title|default\": \"Hello\"）"
                     }
                   },
@@ -4082,7 +4188,7 @@
                     }
                   },
                   "patternProperties": {
-                    "^\\$[A-Za-z0-9_.]+(\\|default)?$": {
+                    "^\\$[A-Za-z0-9_.\\-]+(\\|default)?$": {
                       "description": "変数の定義（例: \"$title|default\": \"Hello\"）"
                     }
                   },
@@ -4440,7 +4546,7 @@
                     }
                   },
                   "patternProperties": {
-                    "^\\$[A-Za-z0-9_.]+(\\|default)?$": {
+                    "^\\$[A-Za-z0-9_.\\-]+(\\|default)?$": {
                       "description": "変数の定義（例: \"$title|default\": \"Hello\"）"
                     }
                   },
@@ -4813,10 +4919,22 @@
                     },
                     "visible": {
                       "$ref": "#/definitions/prop/visible"
+                    },
+                    "default_control": {
+                      "$ref": "#/definitions/prop/default_control"
+                    },
+                    "hover_control": {
+                      "$ref": "#/definitions/prop/hover_control"
+                    },
+                    "pressed_control": {
+                      "$ref": "#/definitions/prop/pressed_control"
+                    },
+                    "locked_control": {
+                      "$ref": "#/definitions/prop/locked_control"
                     }
                   },
                   "patternProperties": {
-                    "^\\$[A-Za-z0-9_.]+(\\|default)?$": {
+                    "^\\$[A-Za-z0-9_.\\-]+(\\|default)?$": {
                       "description": "変数の定義（例: \"$title|default\": \"Hello\"）"
                     }
                   },
@@ -5231,7 +5349,7 @@
                     }
                   },
                   "patternProperties": {
-                    "^\\$[A-Za-z0-9_.]+(\\|default)?$": {
+                    "^\\$[A-Za-z0-9_.\\-]+(\\|default)?$": {
                       "description": "変数の定義（例: \"$title|default\": \"Hello\"）"
                     }
                   },
@@ -5613,7 +5731,7 @@
                     }
                   },
                   "patternProperties": {
-                    "^\\$[A-Za-z0-9_.]+(\\|default)?$": {
+                    "^\\$[A-Za-z0-9_.\\-]+(\\|default)?$": {
                       "description": "変数の定義（例: \"$title|default\": \"Hello\"）"
                     }
                   },
@@ -6016,7 +6134,7 @@
                     }
                   },
                   "patternProperties": {
-                    "^\\$[A-Za-z0-9_.]+(\\|default)?$": {
+                    "^\\$[A-Za-z0-9_.\\-]+(\\|default)?$": {
                       "description": "変数の定義（例: \"$title|default\": \"Hello\"）"
                     }
                   },
@@ -6374,7 +6492,7 @@
                     }
                   },
                   "patternProperties": {
-                    "^\\$[A-Za-z0-9_.]+(\\|default)?$": {
+                    "^\\$[A-Za-z0-9_.\\-]+(\\|default)?$": {
                       "description": "変数の定義（例: \"$title|default\": \"Hello\"）"
                     }
                   },
@@ -6735,7 +6853,7 @@
                     }
                   },
                   "patternProperties": {
-                    "^\\$[A-Za-z0-9_.]+(\\|default)?$": {
+                    "^\\$[A-Za-z0-9_.\\-]+(\\|default)?$": {
                       "description": "変数の定義（例: \"$title|default\": \"Hello\"）"
                     }
                   },
@@ -7159,7 +7277,7 @@
                     }
                   },
                   "patternProperties": {
-                    "^\\$[A-Za-z0-9_.]+(\\|default)?$": {
+                    "^\\$[A-Za-z0-9_.\\-]+(\\|default)?$": {
                       "description": "変数の定義（例: \"$title|default\": \"Hello\"）"
                     }
                   },
@@ -7505,7 +7623,7 @@
                     }
                   },
                   "patternProperties": {
-                    "^\\$[A-Za-z0-9_.]+(\\|default)?$": {
+                    "^\\$[A-Za-z0-9_.\\-]+(\\|default)?$": {
                       "description": "変数の定義（例: \"$title|default\": \"Hello\"）"
                     }
                   },
@@ -7908,7 +8026,7 @@
                     }
                   },
                   "patternProperties": {
-                    "^\\$[A-Za-z0-9_.]+(\\|default)?$": {
+                    "^\\$[A-Za-z0-9_.\\-]+(\\|default)?$": {
                       "description": "変数の定義（例: \"$title|default\": \"Hello\"）"
                     }
                   },
@@ -8305,7 +8423,7 @@
                     }
                   },
                   "patternProperties": {
-                    "^\\$[A-Za-z0-9_.]+(\\|default)?$": {
+                    "^\\$[A-Za-z0-9_.\\-]+(\\|default)?$": {
                       "description": "変数の定義（例: \"$title|default\": \"Hello\"）"
                     }
                   },
@@ -8663,7 +8781,7 @@
                     }
                   },
                   "patternProperties": {
-                    "^\\$[A-Za-z0-9_.]+(\\|default)?$": {
+                    "^\\$[A-Za-z0-9_.\\-]+(\\|default)?$": {
                       "description": "変数の定義（例: \"$title|default\": \"Hello\"）"
                     }
                   },
@@ -9021,7 +9139,7 @@
                     }
                   },
                   "patternProperties": {
-                    "^\\$[A-Za-z0-9_.]+(\\|default)?$": {
+                    "^\\$[A-Za-z0-9_.\\-]+(\\|default)?$": {
                       "description": "変数の定義（例: \"$title|default\": \"Hello\"）"
                     }
                   },
@@ -9430,7 +9548,7 @@
                     }
                   },
                   "patternProperties": {
-                    "^\\$[A-Za-z0-9_.]+(\\|default)?$": {
+                    "^\\$[A-Za-z0-9_.\\-]+(\\|default)?$": {
                       "description": "変数の定義（例: \"$title|default\": \"Hello\"）"
                     }
                   },
@@ -10282,6 +10400,102 @@
             "additionalProperties": false,
             "$comment": "type が無い（@ 継承など）場合：継承元の型が分からないので、全プロパティを許可"
           }
+        },
+        {
+          "if": {
+            "required": ["collection_name", "grid_dimensions"],
+            "properties": {
+              "collection_name": {
+                "const": "form_buttons"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": ["grid_dimensions"]
+            },
+            "errorMessage": "form_buttons に固定の grid_dimensions を使うと、空のボタンが増えます。grid_rescaling_type: \"horizontal\" ＋ #maximum_grid_items にします（guide §8.8）"
+          }
+        },
+        {
+          "if": {
+            "required": ["type", "collection_name"],
+            "properties": {
+              "type": {
+                "const": "panel"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": ["collection_name"]
+            },
+            "errorMessage": "panel の collection_name は無視されます（子の collection_index は要素 0 に落ちる）。stack_panel か collection_panel にします（v269）"
+          }
+        },
+        {
+          "if": {
+            "required": ["type", "text"],
+            "properties": {
+              "type": {
+                "const": "label"
+              },
+              "size": {
+                "type": "array",
+                "items": [
+                  {},
+                  {
+                    "type": "number",
+                    "maximum": 8
+                  }
+                ]
+              }
+            },
+            "anyOf": [
+              {
+                "required": ["size"]
+              }
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": ["font_scale_factor"]
+                },
+                {
+                  "required": ["font_size"]
+                }
+              ]
+            }
+          },
+          "then": {
+            "not": {
+              "required": ["size"]
+            },
+            "errorMessage": "label の高さが 8 以下だと文字が出ません。10 以上か \"default\" にします"
+          }
+        },
+        {
+          "if": {
+            "required": ["bindings"],
+            "properties": {
+              "bindings": {
+                "type": "array",
+                "contains": {
+                  "type": "object",
+                  "required": ["target_property_name"],
+                  "properties": {
+                    "target_property_name": {
+                      "enum": ["#anchored_offset_value_x", "#anchored_offset_value_y"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "required": ["use_anchored_offset"],
+            "errorMessage": "#anchored_offset_value_x / _y に書くには \"use_anchored_offset\": true が必要です"
+          }
         }
       ]
     },
@@ -10466,10 +10680,13 @@
               "type": "boolean"
             },
             {
+              "type": "string"
+            },
+            {
               "$ref": "#/definitions/dynamic"
             }
           ],
-          "description": "終了時に要素を破棄します（アニメを持つ要素の子孫のみ対象）"
+          "description": "終了時に破棄する要素の名前（自分か祖先。子・兄弟は不可）"
         },
         "activated": {
           "type": "string",
@@ -10636,6 +10853,33 @@
           },
           {
             "required": ["frame_step"]
+          },
+          {
+            "required": ["play_event"]
+          },
+          {
+            "required": ["start_event"]
+          },
+          {
+            "required": ["reset_event"]
+          },
+          {
+            "required": ["destroy_at_end"]
+          },
+          {
+            "required": ["wait_until_rendered_to_play"]
+          },
+          {
+            "required": ["initial_uv"]
+          },
+          {
+            "required": ["looping"]
+          },
+          {
+            "required": ["reversible"]
+          },
+          {
+            "required": ["resettable"]
           }
         ]
       },
@@ -11119,8 +11363,8 @@
             "$ref": "#/definitions/dynamic"
           }
         ],
-        "description": "コレクションの何番目の要素か\n・子は binding_type: \"collection_details\" のバインドで、自分の番号（#collection_index）を取得できます",
-        "markdownDescription": "コレクションの何番目の要素か\n\n- 子は `binding_type: \"collection_details\"` のバインドで、自分の番号（`#collection_index`）を取得できます"
+        "description": "コレクションの何番目を読むか\n・collection_name を持つ stack_panel・collection_panel・grid の直下の子でだけ効きます\n・⚠ 親が panel だと collection_name が無視され、要素 0 に落ちます（v269）\n・\"($start + 9)\" のような式も生成時に計算されます\n・ModalForm の reader では、番号を要素の数に収めます（超えると formValues に null が付く）",
+        "markdownDescription": "**コレクションの何番目を読むか**\n\n- `collection_name` を持つ **stack_panel・collection_panel・grid の直下の子**でだけ効きます\n- ⚠ 親が `panel` だと `collection_name` が無視され、要素 0 に落ちます（v269）\n- `\"($start + 9)\"` のような式も生成時に計算されます\n- ModalForm の reader では、番号を要素の数に収めます（超えると formValues に null が付く）"
       },
       "collection_name": {
         "type": "string",
@@ -11160,11 +11404,36 @@
             "maxItems": 4
           },
           {
-            "$ref": "#/definitions/dynamic_anim"
+            "enum": [
+              "white",
+              "black",
+              "red",
+              "green",
+              "blue",
+              "yellow",
+              "orange",
+              "purple",
+              "cyan",
+              "gray",
+              "grey",
+              "nil"
+            ]
+          },
+          {
+            "allOf": [
+              {
+                "$ref": "#/definitions/dynamic_anim"
+              },
+              {
+                "not": {
+                  "pattern": "^#[0-9A-Fa-f]{6,8}$"
+                }
+              }
+            ]
           }
         ],
-        "description": "色 [r, g, b]（各 0〜1）\n・label：文字の色。1 を超える値は 1 として扱われます\n・image：テクスチャに掛け算されます。1 を超えると明るくなります\n・4 つ目の値（透明度）は無視されます。透明度は alpha で指定します\n・\"#FF0000\" のような 16 進の文字列は使えません\n・文字列中に § の色コードがあると、そちらが優先されます",
-        "markdownDescription": "**色** `[r, g, b]`（各 0〜1）\n\n- label：文字の色。1 を超える値は 1 として扱われます\n- image：テクスチャに掛け算されます。1 を超えると明るくなります\n- 4 つ目の値（透明度）は無視されます。透明度は `alpha` で指定します\n- `\"#FF0000\"` のような 16 進の文字列は使えません\n- 文字列中に `§` の色コードがあると、そちらが優先されます"
+        "markdownDescription": "**色** `[r, g, b]`（各 0〜1）または色名\n\n- 色名：`white`・`black`・`red`・`green`・`blue`・`yellow`・`orange`・`purple`・`cyan`・`gray`\n- label：文字の色（1 を超える値は 1）。image：テクスチャに掛け算（1 を超えると明るくなる）\n- 4 つ目の値は描画に使われません。透明度は `alpha`\n- `\"#FF0000\"` のような 16 進は使えません\n- 親の color は子に掛かりません\n- 実行時に変えるには、property_bag の 4 要素の配列を view で `#color` に写します（式や数値では変わらない）\n- label の文字色はアニメで変えられません（image は可）",
+        "description": "色 [r, g, b]（各 0〜1）または色名\n・色名：white・black・red・green・blue・yellow・orange・purple・cyan・gray\n・label：文字の色（1 を超える値は 1）。image：テクスチャに掛け算（1 を超えると明るくなる）\n・4 つ目の値は描画に使われません。透明度は alpha\n・\"#FF0000\" のような 16 進は使えません\n・親の color は子に掛かりません\n・実行時に変えるには、property_bag の 4 要素の配列を view で #color に写します（式や数値では変わらない）\n・label の文字色はアニメで変えられません（image は可）"
       },
       "color1": {
         "anyOf": [
@@ -11422,8 +11691,8 @@
             "$ref": "#/definitions/dynamic"
           }
         ],
-        "description": "false で、子孫も含めて locked 状態になります（既定 true）\n・button は locked 状態の見た目に切り替わります\n・#enabled バインドも使えます",
-        "markdownDescription": "`false` で、子孫も含めて **locked 状態**になります（既定 `true`）\n\n- button は locked 状態の見た目に切り替わります\n- `#enabled` バインドも使えます"
+        "description": "false で子孫も含めて locked（既定 true）\n・実行時の切り替えは view バインドで #enabled に真偽値を書きます\n・ModalForm の textField・toggle では静的な false が collection の値に上書きされるので、#enabled のバインドでロックします",
+        "markdownDescription": "**false で子孫も含めて locked**（既定 `true`）\n\n- 実行時の切り替えは view バインドで `#enabled` に真偽値を書きます\n- ModalForm の textField・toggle では静的な `false` が collection の値に上書きされるので、`#enabled` のバインドでロックします"
       },
       "enabled_newline": {
         "anyOf": [
@@ -11443,7 +11712,15 @@
         "markdownDescription": "end_event"
       },
       "factory": {
-        "$ref": "#/definitions/factory"
+        "anyOf": [
+          {
+            "$ref": "#/definitions/factory"
+          },
+          {
+            "$ref": "#/definitions/dynamic"
+          }
+        ],
+        "description": "factory 設定（要素を生成する）"
       },
       "factory_variables": {
         "anyOf": [
@@ -11849,8 +12126,8 @@
             "$ref": "#/definitions/dynamic"
           }
         ],
-        "description": "[grid] [列, 行]\n・[4, 1] は横に 4 個です\n・コレクションを使わない場合は、size を「テンプレートの大きさ × 列・行」にぴったり合わせます（または \"100%c\"）。合わないと、1 行の個数が「grid の幅 ÷ テンプレートの幅」で決まり、並びが崩れます\n・テンプレートの size の % は、セルではなく grid 全体の大きさが基準です\n・固定すると maximum_grid_items は無視されます\n・⚠ エンジンのコレクション（form_buttons など）に固定サイズの grid を割り当てると、マス数ぶんの空要素がコレクションに増えます",
-        "markdownDescription": "**[grid]** `[列, 行]`\n\n- `[4, 1]` は横に 4 個です\n- コレクションを使わない場合は、`size` を「テンプレートの大きさ × 列・行」にぴったり合わせます（または `\"100%c\"`）。合わないと、1 行の個数が「grid の幅 ÷ テンプレートの幅」で決まり、並びが崩れます\n- テンプレートの size の `%` は、セルではなく grid 全体の大きさが基準です\n- 固定すると `maximum_grid_items` は無視されます\n- ⚠ エンジンのコレクション（`form_buttons` など）に固定サイズの grid を割り当てると、マス数ぶんの空要素がコレクションに増えます"
+        "description": "[grid] [列, 行]\n・[4, 1] は横に 4 個です\n・コレクションを使わない場合は、size を「テンプレートの大きさ × 列・行」にぴったり合わせます（または \"100%c\"）。合わないと、1 行の個数が「grid の幅 ÷ テンプレートの幅」で決まり、並びが崩れます\n・テンプレートの size の % は、セルではなく grid 全体の大きさが基準です\n・固定すると maximum_grid_items は無視されます\n・⚠ エンジンのコレクション（form_buttons など）に固定サイズの grid を割り当てると、マス数ぶんの空要素がコレクションに増えます\n・⚠ collection_name: \"form_buttons\" と一緒には使えません（空のボタンが増える）。rescaling grid にします",
+        "markdownDescription": "**[grid]** `[列, 行]`\n\n- `[4, 1]` は横に 4 個です\n- コレクションを使わない場合は、`size` を「テンプレートの大きさ × 列・行」にぴったり合わせます（または `\"100%c\"`）。合わないと、1 行の個数が「grid の幅 ÷ テンプレートの幅」で決まり、並びが崩れます\n- テンプレートの size の `%` は、セルではなく grid 全体の大きさが基準です\n- 固定すると `maximum_grid_items` は無視されます\n- ⚠ エンジンのコレクション（`form_buttons` など）に固定サイズの grid を割り当てると、マス数ぶんの空要素がコレクションに増えます\n- ⚠ `collection_name: \"form_buttons\"` と一緒には使えません（空のボタンが増える）。rescaling grid にします"
       },
       "grid_fill_direction": {
         "anyOf": [
@@ -11863,7 +12140,8 @@
           }
         ],
         "description": "[grid] ⚠ 指定しないでください\n・\"100%c\" の grid に指定すると、セルが 1 個しか出ず、祖先の %c レイアウト全体が崩れます（エラーなし）\n・コレクションを使わない grid でも、並びが崩れます",
-        "markdownDescription": "**[grid]** ⚠ 指定しないでください\n\n- `\"100%c\"` の grid に指定すると、セルが 1 個しか出ず、祖先の `%c` レイアウト全体が崩れます（エラーなし）\n- コレクションを使わない grid でも、並びが崩れます"
+        "markdownDescription": "**[grid]** ⚠ 指定しないでください\n\n- `\"100%c\"` の grid に指定すると、セルが 1 個しか出ず、祖先の `%c` レイアウト全体が崩れます（エラーなし）\n- コレクションを使わない grid でも、並びが崩れます",
+        "deprecationMessage": "使いません。\"100%c\" の grid ではセルが 1 個しか出ず、祖先のレイアウトまで崩れます（guide §8.8）"
       },
       "grid_item_template": {
         "type": "string",
@@ -11910,8 +12188,8 @@
             "$ref": "#/definitions/dynamic"
           }
         ],
-        "description": "[grid] 列数の自動計算\n・horizontal : 列数を「grid の幅 ÷ セルの幅（切り捨て）」で自動計算します\n・vertical : クラッシュすることがあります\n・コレクションを使わない grid に付けると、テンプレートが表示されなくなることがあります",
-        "markdownDescription": "**[grid]** 列数の自動計算\n\n- `horizontal` : 列数を「grid の幅 ÷ セルの幅（切り捨て）」で自動計算します\n- `vertical` : クラッシュすることがあります\n- コレクションを使わない grid に付けると、テンプレートが表示されなくなることがあります"
+        "description": "[grid] 列数の自動計算\n・horizontal : 列数を「grid の幅 ÷ セルの幅（切り捨て）」で自動計算します\n・vertical : クラッシュすることがあります\n・コレクションを使わない grid に付けると、テンプレートが表示されなくなることがあります\n・フォームのボタン（form_buttons）を格子に並べるときは horizontal ＋ #form_button_length → #maximum_grid_items",
+        "markdownDescription": "**[grid]** 列数の自動計算\n\n- `horizontal` : 列数を「grid の幅 ÷ セルの幅（切り捨て）」で自動計算します\n- `vertical` : クラッシュすることがあります\n- コレクションを使わない grid に付けると、テンプレートが表示されなくなることがあります\n- フォームのボタン（form_buttons）を格子に並べるときは `horizontal` ＋ `#form_button_length` → `#maximum_grid_items`"
       },
       "hide_hyphen": {
         "anyOf": [
@@ -12140,8 +12418,8 @@
             "$ref": "#/definitions/dynamic"
           }
         ],
-        "description": "描画順\n・親からの相対値です。画面上の順番は、祖先から自分までの layer の合計で決まります\n・合計が大きいほど上に描かれます。負の値も使えます\n・合計が同じとき：image 同士・label 同士は後に書いたほうが上、image と label では image が上です\n・背景の image の上に文字を載せるときは、label の layer を背景より大きくします\n・式（\"($baseLayer + 1)\"）も使えます。旧 z_order は動作しません",
-        "markdownDescription": "**描画順**\n\n- 親からの相対値です。画面上の順番は、祖先から自分までの `layer` の**合計**で決まります\n- 合計が大きいほど上に描かれます。負の値も使えます\n- 合計が同じとき：image 同士・label 同士は後に書いたほうが上、**image と label では image が上**です\n- 背景の image の上に文字を載せるときは、label の `layer` を背景より大きくします\n- 式（`\"($baseLayer + 1)\"`）も使えます。旧 `z_order` は動作しません"
+        "description": "描画順（親からの相対値・整数）\n・画面上の順番は、祖先から自分までの layer の合計で決まります。合計が大きいほど上です。負の値も使えます\n・合計が同じなら、後に書いたほうが上です（image・label の種類は関係しません）\n・背景の image の上に文字や絵を載せるときは、載せるほうの layer を大きくします\n・visible を切り替える親 image の子 label は、同じ layer だと親の下に隠れます\n・⚠ inventory_item_renderer は実効 layer（祖先の合計＋自身）が 97 以下でないと描かれません\n・文字列（\"5\"）は 0 になります。z_order は動作しません",
+        "markdownDescription": "**描画順**（親からの相対値・整数）\n\n- 画面上の順番は、祖先から自分までの layer の**合計**で決まります。合計が大きいほど上です。負の値も使えます\n- 合計が同じなら、**後に書いたほうが上**です（image・label の種類は関係しません）\n- 背景の image の上に文字や絵を載せるときは、載せるほうの layer を大きくします\n- `visible` を切り替える親 image の子 label は、同じ layer だと親の下に隠れます\n- ⚠ `inventory_item_renderer` は実効 layer（祖先の合計＋自身）が **97 以下**でないと描かれません\n- 文字列（`\"5\"`）は 0 になります。`z_order` は動作しません"
       },
       "line_padding": {
         "anyOf": [
@@ -12515,8 +12793,8 @@
             "$ref": "#/definitions/dynamic"
           }
         ],
-        "description": "要素固有のデータ置き場（初期値・ローカル変数）\n・例：{ \"#my_value\": \"10\" }\n・label の text: \"#名前\" は、property_bag の値をバインドなしで表示できます。値は文字列で書きます\n・通常の binding は property_bag を読みません。別のプロパティへ渡すときは view バインドを使います",
-        "markdownDescription": "**要素固有のデータ置き場**（初期値・ローカル変数）\n\n- 例：`{ \"#my_value\": \"10\" }`\n- label の `text: \"#名前\"` は、property_bag の値をバインドなしで表示できます。値は文字列で書きます\n- 通常の binding は property_bag を読みません。別のプロパティへ渡すときは view バインドを使います"
+        "description": "要素固有のデータ置き場（初期値・ローカル変数）\n・例：{ \"#my_value\": \"10\" }\n・label の text: \"#名前\" は、property_bag の値をバインドなしで表示できます。値は文字列で書きます\n・通常の binding は property_bag を読みません。別のプロパティへ渡すときは view バインドを使います\n・小数の定数（0.01 など）はここに置きます（式に書くと切り捨てられる）\n・\"#atext\": \"$actionbar_text\" のように $変数 を入れると、view の式で読めます\n・見た目のプロパティの初期値にはなりません（#visible・#color を書いても見た目は変わらない）",
+        "markdownDescription": "**要素固有のデータ置き場**（初期値・ローカル変数）\n\n- 例：`{ \"#my_value\": \"10\" }`\n- label の `text: \"#名前\"` は、property_bag の値をバインドなしで表示できます。値は文字列で書きます\n- 通常の binding は property_bag を読みません。別のプロパティへ渡すときは view バインドを使います\n- 小数の定数（`0.01` など）はここに置きます（式に書くと切り捨てられる）\n- `\"#atext\": \"$actionbar_text\"` のように `$変数` を入れると、view の式で読めます\n- 見た目のプロパティの初期値にはなりません（`#visible`・`#color` を書いても見た目は変わらない）"
       },
       "property_bag_for_children": {
         "anyOf": [
@@ -12614,8 +12892,8 @@
           "editor_compass_renderer",
           "debug_screen_renderer"
         ],
-        "description": "[custom] ネイティブレンダラー名（例：paper_doll_renderer、progress_bar_renderer、hotbar_renderer）",
-        "markdownDescription": "**[custom]** ネイティブレンダラー名（例：`paper_doll_renderer`、`progress_bar_renderer`、`hotbar_renderer`）"
+        "description": "[custom] ネイティブレンダラー名（例：paper_doll_renderer、progress_bar_renderer、hotbar_renderer）\n・inventory_item_renderer：#item_id_aux に「数値 ID × 65536 ＋ データ値」。bag に直接書く値は旧 ID、view で写す値は実行時 ID として読まれます。実効 layer 97 以下\n・profile_image_renderer：#profile_image_options に {\"type\":7,\"url\":\"https://…\"} の JSON 文字列で Web 画像",
+        "markdownDescription": "**[custom]** ネイティブレンダラー名（例：`paper_doll_renderer`、`progress_bar_renderer`、`hotbar_renderer`）\n- `inventory_item_renderer`：`#item_id_aux` に「数値 ID × 65536 ＋ データ値」。bag に直接書く値は旧 ID、view で写す値は実行時 ID として読まれます。実効 layer 97 以下\n- `profile_image_renderer`：`#profile_image_options` に `{\"type\":7,\"url\":\"https://…\"}` の JSON 文字列で Web 画像"
       },
       "replaced_while_inactive": {
         "anyOf": [
@@ -12843,8 +13121,8 @@
         "markdownDescription": "**[custom]** show_persona_coco"
       },
       "size": {
-        "description": "[幅, 高さ] 要素の大きさ\n幅・高さそれぞれに指定できる値：\n・10 : UI ピクセル\n・\"10px\" : ピクセル（式の中で使います）\n・\"50%\" : 親の大きさに対する割合（\"200%\" で親の 2 倍）\n・\"100%c\" : 子の大きさの合計（並べ方に関係なく、縦横それぞれで合計します）\n・\"100%cm\" : 子の大きさの最大\n・\"100%sm\" : 兄弟の大きさの最大\n・\"100%x\" / \"100%y\" : 自分の幅 / 高さに対する割合\n・\"fill\" : 残りの領域を埋めます（stack_panel の子だけ。複数あれば均等に分けます）\n・\"default\" : 型ごとの既定（label：文字の大きさ、image・panel：親いっぱい、stack_panel：並べる向きは子の合計・もう一方は親いっぱい）\n式も使えます：\"100% - 4px\"、\"100%c + 4px\"、\"50% + 50%x\"\n・stack_panel は、並べる向きを \"100%c\"、もう一方を \"100%cm\" にします\n・visible: false・ignored: true の子は \"%c\" に含まれません\n・⚠ \"$変数\" は配列の要素には書けません（Dangling number エラー）。\"size\": \"$変数\" のように全体を変数にします\n・⚠ 親と子が互いを参照する指定（親 \"100%c\" と子 \"100%\"・\"fill\"、自分の [\"100%x\", \"100%y\"] など）は循環エラーになり、表示が崩れます\n・0 や負の値は正しく描画されません",
-        "markdownDescription": "**[幅, 高さ]** 要素の大きさ\n\n幅・高さそれぞれに指定できる値：\n\n- `10` : UI ピクセル\n- `\"10px\"` : ピクセル（式の中で使います）\n- `\"50%\"` : 親の大きさに対する割合（`\"200%\"` で親の 2 倍）\n- `\"100%c\"` : 子の大きさの**合計**（並べ方に関係なく、縦横それぞれで合計します）\n- `\"100%cm\"` : 子の大きさの**最大**\n- `\"100%sm\"` : 兄弟の大きさの最大\n- `\"100%x\"` / `\"100%y\"` : 自分の幅 / 高さに対する割合\n- `\"fill\"` : 残りの領域を埋めます（**stack_panel の子だけ**。複数あれば均等に分けます）\n- `\"default\"` : 型ごとの既定（label：文字の大きさ、image・panel：親いっぱい、stack_panel：並べる向きは子の合計・もう一方は親いっぱい）\n\n式も使えます：`\"100% - 4px\"`、`\"100%c + 4px\"`、`\"50% + 50%x\"`\n\n- stack_panel は、並べる向きを `\"100%c\"`、もう一方を `\"100%cm\"` にします\n- visible: false・ignored: true の子は `\"%c\"` に含まれません\n- ⚠ `\"$変数\"` は配列の要素には書けません（Dangling number エラー）。`\"size\": \"$変数\"` のように全体を変数にします\n- ⚠ 親と子が互いを参照する指定（親 `\"100%c\"` と子 `\"100%\"`・`\"fill\"`、自分の `[\"100%x\", \"100%y\"]` など）は循環エラーになり、表示が崩れます\n- 0 や負の値は正しく描画されません",
+        "description": "[幅, 高さ] 要素の大きさ\n幅・高さそれぞれに指定できる値：\n・10 : UI ピクセル\n・\"10px\" : ピクセル（式の中で使います）\n・\"50%\" : 親の大きさに対する割合（\"200%\" で親の 2 倍）\n・\"100%c\" : 子の大きさの合計（並べ方に関係なく、縦横それぞれで合計します）\n・\"100%cm\" : 子の大きさの最大\n・\"100%sm\" : 兄弟の大きさの最大\n・\"100%x\" / \"100%y\" : 自分の幅 / 高さに対する割合\n・\"fill\" : 残りの領域を埋めます（stack_panel の子だけ。複数あれば均等に分けます）\n・\"default\" : 型ごとの既定（label：文字の大きさ、image・panel：親いっぱい、stack_panel：並べる向きは子の合計・もう一方は親いっぱい）\n式も使えます：\"100% - 4px\"、\"100%c + 4px\"、\"50% + 50%x\"\n・stack_panel は、並べる向きを \"100%c\"、もう一方を \"100%cm\" にします\n・visible: false・ignored: true の子は \"%c\" に含まれません\n・⚠ \"$変数\" は配列の要素には書けません（Dangling number エラー）。\"size\": \"$変数\" のように全体を変数にします\n・⚠ 親と子が互いを参照する指定（親 \"100%c\" と子 \"100%\"・\"fill\"、自分の [\"100%x\", \"100%y\"] など）は循環エラーになり、表示が崩れます\n・0 や負の値は正しく描画されません\n・\"200%cm\"・\"50%sm\" の倍率は無視されます（最大値そのもの）。大きくするには \"100%cm + 10px\"\n・親 \"100%c\" ＋子 \"100%\"・\"fill\" は循環してレイアウトが崩れます",
+        "markdownDescription": "**[幅, 高さ]** 要素の大きさ\n\n幅・高さそれぞれに指定できる値：\n\n- `10` : UI ピクセル\n- `\"10px\"` : ピクセル（式の中で使います）\n- `\"50%\"` : 親の大きさに対する割合（`\"200%\"` で親の 2 倍）\n- `\"100%c\"` : 子の大きさの**合計**（並べ方に関係なく、縦横それぞれで合計します）\n- `\"100%cm\"` : 子の大きさの**最大**\n- `\"100%sm\"` : 兄弟の大きさの最大\n- `\"100%x\"` / `\"100%y\"` : 自分の幅 / 高さに対する割合\n- `\"fill\"` : 残りの領域を埋めます（**stack_panel の子だけ**。複数あれば均等に分けます）\n- `\"default\"` : 型ごとの既定（label：文字の大きさ、image・panel：親いっぱい、stack_panel：並べる向きは子の合計・もう一方は親いっぱい）\n\n式も使えます：`\"100% - 4px\"`、`\"100%c + 4px\"`、`\"50% + 50%x\"`\n\n- stack_panel は、並べる向きを `\"100%c\"`、もう一方を `\"100%cm\"` にします\n- visible: false・ignored: true の子は `\"%c\"` に含まれません\n- ⚠ `\"$変数\"` は配列の要素には書けません（Dangling number エラー）。`\"size\": \"$変数\"` のように全体を変数にします\n- ⚠ 親と子が互いを参照する指定（親 `\"100%c\"` と子 `\"100%\"`・`\"fill\"`、自分の `[\"100%x\", \"100%y\"]` など）は循環エラーになり、表示が崩れます\n- 0 や負の値は正しく描画されません\n- `\"200%cm\"`・`\"50%sm\"` の倍率は無視されます（最大値そのもの）。大きくするには `\"100%cm + 10px\"`\n- 親 `\"100%c\"` ＋子 `\"100%\"`・`\"fill\"` は循環してレイアウトが崩れます",
         "anyOf": [
           {
             "type": "array",
@@ -12986,15 +13264,21 @@
           {
             "type": "array",
             "items": {
-              "type": "string"
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object"
+                }
+              ]
             }
           },
           {
             "$ref": "#/definitions/dynamic"
           }
         ],
-        "description": "[selection_wheel] 状態ごとの子要素の名前の配列",
-        "markdownDescription": "**[selection_wheel]** 状態ごとの子要素の名前の配列"
+        "description": "[selection_wheel] 状態ごとの子要素の名前の配列"
       },
       "target_cycler_to_compare": {
         "description": "[label_cycler] target_cycler_to_compare",
@@ -13002,8 +13286,14 @@
       },
       "text": {
         "type": "string",
-        "description": "[label] 表示する文字列\n・文字列全体が翻訳キーと一致すると翻訳されます（localize: false で無効）\n・\"$変数\"、\"#バインド\"、\"(式)\" が使えます。# で始まる文字列はバインド名として扱われます\n・改行は \\n です。\\t や \\r は記号として表示されます\n・% の扱い：%% で % を 1 つ表示します。単独の % は消えます（localize: false ならそのまま表示）\n・書式コード：§0〜§f（色）、§g などの素材色、§l（太字）、§o（斜体）、§k（ランダムな文字）、§r（リセット）\n  ・太字・斜体は色コードでは解除されず、§r で解除されます。§r は color の色に戻します\n  ・書式は改行後も続きます\n・⚠ 数値ではなく文字列で書きます（123 は表示されません。\"123\" と書きます）\n・⚠ 高さが 8 以下だと描画されません",
-        "markdownDescription": "**[label]** 表示する文字列\n\n- 文字列全体が翻訳キーと一致すると翻訳されます（`localize: false` で無効）\n- `\"$変数\"`、`\"#バインド\"`、`\"(式)\"` が使えます。`#` で始まる文字列はバインド名として扱われます\n- 改行は `\\n` です。`\\t` や `\\r` は記号として表示されます\n- **`%` の扱い**：`%%` で `%` を 1 つ表示します。単独の `%` は消えます（`localize: false` ならそのまま表示）\n- 書式コード：`§0`〜`§f`（色）、`§g` などの素材色、`§l`（太字）、`§o`（斜体）、`§k`（ランダムな文字）、`§r`（リセット）\n  - 太字・斜体は色コードでは解除されず、`§r` で解除されます。`§r` は `color` の色に戻します\n  - 書式は改行後も続きます\n- ⚠ 数値ではなく文字列で書きます（`123` は表示されません。`\"123\"` と書きます）\n- ⚠ 高さが 8 以下だと描画されません"
+        "description": "[label] 表示する文字列\n・文字列全体が翻訳キーと一致すると翻訳されます（localize: false で無効）\n・\"$変数\"、\"#バインド\"、\"(式)\" が使えます。# で始まる文字列はバインド名として扱われます\n・改行は \\n です。\\t や \\r は記号として表示されます\n・% の扱い：%% で % を 1 つ表示します。単独の % は消えます（localize: false ならそのまま表示）\n・書式コード：§0〜§f（色）、§g などの素材色、§l（太字）、§o（斜体）、§k（ランダムな文字）、§r（リセット）\n  - 太字・斜体は色コードでは解除されず、§r で解除されます。§r は color の色に戻します\n  - 書式は改行後も続きます\n・⚠ 数値ではなく文字列で書きます（123 は表示されません。\"123\" と書きます）\n・⚠ 高さが 8 以下だと描画されません\n・⚠ # を含む式（\"('HP:' + #hp)\"）は評価されません。\"text\": \"#text\" にして view で #text に書きます\n・⚠ 数値・数字で始まる演算結果は表示されません。('§r' + #n) の形にします",
+        "markdownDescription": "**[label]** 表示する文字列\n\n- 文字列全体が翻訳キーと一致すると翻訳されます（`localize: false` で無効）\n- `\"$変数\"`、`\"#バインド\"`、`\"(式)\"` が使えます。`#` で始まる文字列はバインド名として扱われます\n- 改行は `\\n` です。`\\t` や `\\r` は記号として表示されます\n- **`%` の扱い**：`%%` で `%` を 1 つ表示します。単独の `%` は消えます（`localize: false` ならそのまま表示）\n- 書式コード：`§0`〜`§f`（色）、`§g` などの素材色、`§l`（太字）、`§o`（斜体）、`§k`（ランダムな文字）、`§r`（リセット）\n  - 太字・斜体は色コードでは解除されず、`§r` で解除されます。`§r` は `color` の色に戻します\n  - 書式は改行後も続きます\n- ⚠ 数値ではなく文字列で書きます（`123` は表示されません。`\"123\"` と書きます）\n- ⚠ 高さが 8 以下だと描画されません\n- ⚠ `#` を含む式（`\"('HP:' + #hp)\"`）は評価されません。`\"text\": \"#text\"` にして view で `#text` に書きます\n- ⚠ 数値・数字で始まる演算結果は表示されません。`('§r' + #n)` の形にします",
+        "allOf": [
+          {
+            "pattern": "^(?!\\s*\\(.*(^|[^'A-Za-z0-9_])#[A-Za-z_]).*$",
+            "patternErrorMessage": "label の text に # を含む式は書けません。\"text\": \"#text\" にして view バインドで #text に書きます（guide §6.1）"
+          }
+        ]
       },
       "text_alignment": {
         "anyOf": [
@@ -13315,8 +13605,8 @@
             "$ref": "#/definitions/dynamic"
           }
         ],
-        "description": "バインドの値で位置を動かします\n・true にして、バインド #anchored_offset_value_x / #anchored_offset_value_y に値を渡します",
-        "markdownDescription": "バインドの値で位置を動かします\n\n- `true` にして、バインド `#anchored_offset_value_x` / `#anchored_offset_value_y` に値を渡します"
+        "description": "バインドの値で位置を動かす\n・true にして、view で #anchored_offset_value_x / #anchored_offset_value_y に値を書きます\n・値は 親の大きさに対する割合（0＝左端、0.5＝中央、1＝右端）。px で動かすには #px * #inv_w（1/親の幅 を bag に置く）",
+        "markdownDescription": "**バインドの値で位置を動かす**\n\n- `true` にして、view で `#anchored_offset_value_x` / `#anchored_offset_value_y` に値を書きます\n- 値は **親の大きさに対する割合**（0＝左端、0.5＝中央、1＝右端）。px で動かすには `#px * #inv_w`（1/親の幅 を bag に置く）"
       },
       "use_child_anchors": {
         "anyOf": [
@@ -13444,12 +13734,19 @@
             "$ref": "#/definitions/dynamic"
           }
         ],
-        "description": "表示するか（既定 true）\n・#バインド、$変数、式（\"(not $x)\"）が使えます\n・親が false なら、子が true でも表示されません\n・stack_panel の中や \"%c\" の計算では、false の子は場所を取りません",
-        "markdownDescription": "**表示するか**（既定 `true`）\n\n- `#バインド`、`$変数`、式（`\"(not $x)\"`）が使えます\n- 親が `false` なら、子が `true` でも表示されません\n- stack_panel の中や `\"%c\"` の計算では、`false` の子は場所を取りません"
+        "description": "表示するか（既定 true）\n・$変数、$ だけの式（\"(not $x)\"、読み込み時に 1 回評価）が使えます\n・実行時に切り替えるには、view バインドで #visible に真偽値を書きます（0 や 'false' では隠れない。比較式 (#n > 0) を渡す）\n・\"#名前\" と書いて効くのは、同じ名前を global バインドで受けている場合だけです。property_bag の値は効きません\n・最初は隠しておく要素には false を書きます（バインドの取得に失敗すると true のまま）\n・親が false なら子も表示されません。stack_panel では場所を取らず詰まります（grid は詰まらない）",
+        "markdownDescription": "**表示するか**（既定 `true`）\n\n- `$変数`、`$` だけの式（`\"(not $x)\"`、読み込み時に 1 回評価）が使えます\n- 実行時に切り替えるには、view バインドで `#visible` に**真偽値**を書きます（`0` や `'false'` では隠れない。比較式 `(#n > 0)` を渡す）\n- `\"#名前\"` と書いて効くのは、同じ名前を global バインドで受けている場合だけです。property_bag の値は効きません\n- 最初は隠しておく要素には `false` を書きます（バインドの取得に失敗すると true のまま）\n- 親が false なら子も表示されません。stack_panel では場所を取らず詰まります（grid は詰まらない）"
       },
       "zip_folder": {
         "description": "[image] パック内テクスチャの指定（#bind 経由）。texture_file_system と組み合わせて使われます",
         "markdownDescription": "**[image]** パック内テクスチャの指定（`#bind` 経由）。`texture_file_system` と組み合わせて使われます"
+      },
+      "sounds": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        },
+        "description": "[button] 押したときの音の配列（sound_name・sound_volume・sound_pitch）"
       }
     },
     "measure": {
@@ -13463,6 +13760,36 @@
           "patternErrorMessage": "使える値：数値、\"10px\"、\"50%\"、\"100%c\"、\"100%cm\"、\"100%sm\"、\"100%x\"、\"100%y\"、\"fill\"、\"default\"、およびそれらの + / - の式。配列の要素に \"$変数\" は書けません（\"size\": \"$変数\" のように全体を変数にします）"
         }
       ]
+    },
+    "expression_guard": {
+      "allOf": [
+        {
+          "pattern": "^(?!\\s*\\().*|^(?!.*(>=|<=|!=)).*$",
+          "patternErrorMessage": ">=・<=・!= は使えません。((#a > #b) or (#a = #b))、(not (#a = #b)) に直します（guide §6.2）"
+        },
+        {
+          "pattern": "^(?!\\s*\\().*|^(?!.*==).*$",
+          "patternErrorMessage": "== は評価されません。比較は = 1 文字です（guide §6.2）"
+        },
+        {
+          "pattern": "^(?!\\s*\\().*|^(?!.*(^|[\\s(])(AND|OR|NOT)[\\s(]).*$",
+          "patternErrorMessage": "演算子は小文字（and・or・not）だけです。大文字は文字列として扱われます（guide §14.3）"
+        },
+        {
+          "pattern": "^(?!\\s*\\().*|^(?!.*(^|[^0-9A-Za-z_.#$'%])[0-9]+\\.[0-9]*[1-9]).*$",
+          "patternErrorMessage": "式の中の小数（0.5・1.5）は整数部に切り捨てられます。.5・.01 の形で書くか、property_bag に置いて #名前 で使います（guide §6.3）"
+        },
+        {
+          "pattern": "^(?!\\s*\\().*|^(?!.*[ \\t]\\)).*$",
+          "patternErrorMessage": ") の直前に空白があると、その ) は無視されます（括弧の規則 R1′、guide §6.4）"
+        }
+      ],
+      "$comment": "\"(\" で始まる文字列（式）にだけ働く検査。それ以外の文字列は素通り"
     }
-  }
+  },
+  "propertyNames": {
+    "pattern": "^(\\$.*|[^.@]+(@.+)?|[^@]*/.*)$",
+    "patternErrorMessage": "要素名（@ の前）に . を使えません。. の前が namespace と読まれます（guide §14.6）"
+  },
+  "$comment": "jsonui.schema 改訂版：式の検査を追加：>=・<=・!=・==、大文字の AND/OR/NOT、0.5 のような小数、) の直前の空白（\"(\" で始まる値すべて） / 参照側の \"$x|default\" をエラーに（dynamic の pattern を厳密化） / binding：view では source_property_name・target_property_name を必須に、# のない定数式をエラーに。説明を v269 の結論に更新 / modifications：where で指定した remove をエラーに（v269：何もしない）。array_name に variables を追加（コンテナ画面の差し替えで使う） / $変数の名前に - を許可（vanilla の _global_variables.json が誤検出されていた） / 要素名に . を含むキーをエラーに / アニメ：destroy_at_end に要素名（文字列）を許可。play_event だけの派生アニメ（\"a@b\"）をアニメとして判定 / color：色名（white・black など）を許可、\"#rrggbb\" をエラーに / layer：「image と label では image が上」を撤回（後に書いたほうが上、v88）。item_renderer の上限 97 を追記 / text：# を含む式をエラーに。grid_fill_direction を非推奨表示に。visible・enabled・collection_index・use_anchored_offset・property_bag・size の説明を更新 / 追加：sounds、factory.insert_location、binding.resolve_ancestor_scope。state_controls にオブジェクト形式を許可 / requires：# を含む値・文字列 \"false\" をエラーに / 要素の組み合わせ検査：form_buttons＋固定 grid_dimensions、panel＋collection_name、高さ 8 以下の label、use_anchored_offset なしの #anchored_offset_value / edit_box に default_control・hover_control・pressed_control・locked_control を許可（vanilla で使用）"
 }
