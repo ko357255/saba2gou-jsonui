@@ -1,24 +1,24 @@
 # saba2gou-jsonui
 
-JSON Schema for Minecraft Bedrock Edition JSON UI.
+Minecraft Bedrock Edition（統合版）の JSON UI 用 JSON Schema です。
 
-## Features
+## 機能
 
-- Property autocompletion
-- Type-specific suggestions
-- Inline documentation in Japanese
-- Syntax and property validation
-- Code snippets
+- プロパティの入力補完
+- 要素の種類に応じた補完候補の表示
+- 日本語によるプロパティの説明
+- 構文やプロパティのエラーチェック
+- コードスニペット
 
-## Schema URL
+## スキーマ URL
 
 https://saba2gou-jsonui.pages.dev/jsonui.schema.json
 
-## Usage
+## 導入方法
 
-### 1. Configure VS Code
+### 1. VS Code の設定
 
-Add the following to your `settings.json` to allow VS Code to download the schema.
+`settings.json` に以下の設定を追加してください。
 
 ```json
 {
@@ -28,11 +28,11 @@ Add the following to your `settings.json` to allow VS Code to download the schem
 }
 ```
 
-Alternatively, select **Trust URI** when prompted by VS Code.
+VS Code 上でスキーマの信頼を求められた場合は、**Trust URI** を選択することでも許可できます。
 
-### 2. Apply the schema
+### 2. スキーマの適用
 
-Add the `$schema` property to the root of your JSON UI file.
+JSON UI ファイルのルートに `$schema` を追加してください。
 
 ```json
 {
@@ -41,7 +41,7 @@ Add the `$schema` property to the root of your JSON UI file.
 }
 ```
 
-## Example
+## 使用例
 
 ```json
 {
